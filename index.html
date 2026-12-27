@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>農作業記録</title>
+<meta name="theme-color" content="#1f6b3a">
+<style>
+:root{--g:#1f6b3a;--gl:#e4f1e7;--ink:#1c241e;--sub:#5a665d;--line:#c9d2cb;--bg:#f3f5f2;--red:#b3261e;--redl:#fdeceb;--yel:#f2c230}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Yu Gothic UI","Hiragino Sans","Noto Sans JP",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+#app{max-width:480px;margin:0 auto;min-height:100vh;padding:0 14px 110px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:0 0 8px}
+.note{background:#fff7d6;border-radius:8px;padding:6px 10px;font-size:14px}
+.sec{background:#fff;border:2px solid transparent;border-radius:12px;padding:12px;margin:10px 0}
+.sec.bad{border-color:var(--red);background:var(--redl)}
+.err{color:var(--red);font-weight:700;font-size:15px;margin-top:6px}
+.sub{color:var(--sub);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.b{min-height:48px;padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.bar .b{white-space:nowrap}
+.b.on{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big{width:100%;min-height:64px;font-size:21px;font-weight:700;background:var(--g);color:#fff;border:0;border-radius:12px}
+.in{min-height:48px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;width:100%}
+.num{width:110px;text-align:right}
+.line{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.line .nm{flex:1;min-width:110px}
+.tb{min-height:72px;line-height:1.3}.tb b{font-size:24px}.tb.set{border-color:var(--g);background:var(--gl)}
+.clock{position:relative;width:260px;height:260px;border-radius:50%;background:var(--gl);margin:14px auto}
+.clock i{position:absolute;left:129px;top:50px;width:3px;height:80px;background:var(--g);transform-origin:50% 100%}
+.ck{position:absolute;width:50px;height:50px;border-radius:50%;border:0;background:none;font-size:19px}.ck.on{background:var(--g);color:#fff;font-weight:700}
+.ctime{text-align:center;font-size:34px;font-weight:700;margin-bottom:8px}.ctime button{border:0;background:none;border-radius:8px;padding:2px 10px;font-weight:700}.ctime .on{background:var(--gl);color:var(--g)}
+#rem{position:sticky;top:0;z-index:2;max-width:480px;margin:0 auto}.remb{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff3c4;border-bottom:2px solid var(--yel);padding:10px 14px}.remb .b{white-space:nowrap}
+.ov{z-index:3}.rec.plan{border-left:6px solid #2f6fb3}.d .pl{color:#1d5594;font-weight:700}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line)}
+.bar>div{max-width:480px;margin:0 auto;padding:10px 14px;display:flex;gap:10px}
+.bar .big{min-height:56px}
+.tab{flex:1;min-height:52px;border:0;background:none;border-radius:10px}
+.tab.on{background:var(--gl);color:var(--g);font-weight:700}
+.rec{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.tag{display:inline-block;font-size:13px;border-radius:6px;padding:1px 7px;background:var(--yel);margin-left:6px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.d{min-height:52px;border:2px solid transparent;border-radius:8px;background:#fff;padding:2px;line-height:1.2}
+.d small{display:block;font-size:12px}
+.d.ok{background:#bfe3c8}.d.draft{background:#fbe08a}.d.none{background:#f6c1bd}.d.off{background:#d5d9d6}
+.d.sel{border-color:var(--ink)}.d:disabled{color:#a5ada7;cursor:default}
+.alert{background:var(--redl);border-radius:10px;padding:10px 12px;margin:10px 0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.ov>div{background:#fff;border-radius:14px;padding:18px;max-width:380px;width:100%}
+.ov p{white-space:pre-line;margin:0 0 14px}
+.toast{background:var(--gl);border-radius:10px;padding:12px;margin:10px 0;font-weight:700}
+.cat{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:56px;text-align:left;margin:8px 0}.off{opacity:.55}
+</style>
+</head>
+<body>
+<div id="rem"></div><div id="app"></div><div id="ov"></div>
+<script>
+// ===== 登録データ（「登録」の画面で変える。消さずに「使わない」にするので、前の記録は残る） =====
+const KINDS=['肥料','農薬','除草剤','種','苗','被覆','出荷','その他'];
+const kindNm=x=>x==='種'?'種まき用（培土など）':x; // 種そのものは「品種」で登録する
+const SEED_UNITS=['粒','g','mL','袋'];
+// mat/mac：req=必須 opt=「なし」も選べる　無し=表示しない
+const WORKS0=[
+ {id:'shukaku',name:'収穫',mac:'opt',qty:'収穫量',units:['コンテナ','本']},
+ {id:'shukka',name:'選別・出荷',mat:'opt',ks:['出荷'],mac:'opt',qty:'出荷量',units:['P','本'],ex:[{k:'dest',l:'出荷先'}]},
+ {id:'bojo',name:'防除',mat:'req',ks:['農薬'],mac:'opt',pest:1},
+ {id:'josou',name:'除草',mat:'opt',ks:['除草剤'],mac:'opt'},
+ {id:'sehi',name:'施肥・土づくり',mat:'req',ks:['肥料'],mac:'opt'},
+ {id:'koun',name:'耕うん・うね立て',mac:'req'},
+ {id:'tane',name:'種まき・育苗',mat:'req',ks:['種'],mac:'opt',ex:[{k:'tray',l:'枚数',u:'枚',n:1}]},
+ {id:'teishoku',name:'定植',mat:'opt',ks:['苗'],mac:'opt',ex:[{k:'plants',l:'株数',u:'株',n:1,r:1}]},
+ {id:'mulch',name:'マルチ・支柱',mat:'req',ks:['被覆'],mac:'opt'},
+ {id:'kanri',name:'誘引・間引き',mat:'opt',ks:['被覆']},
+ {id:'mizu',name:'水やり・追肥',mat:'opt',ks:['肥料'],mac:'opt'},
+ {id:'kata',name:'片付け',mat:'opt',ks:['その他'],mac:'opt'},
+ {id:'kyotsu',name:'共通作業',mat:'opt',ks:['その他'],mac:'opt',common:1}];
+let WORKERS,FIELDS,CROPS,PLANT,MATS,VARS,MACS,WORKS;
+const M0=()=>({workers:[{id:'boss',name:'代表',boss:true},{id:'w1',name:'作業者1'},{id:'w2',name:'作業者2'}],fields:[],crops:[],vars:[],plant:[],mats:[{id:'ta1',name:'種',k:'種',u:'',seed:1}],macs:[],works:WORKS0.map((w,i)=>({...structuredClone(w),ord:i}))});
+function bind(){({workers:WORKERS,fields:FIELDS,crops:CROPS,vars:VARS,plant:PLANT,mats:MATS,macs:MACS,works:WORKS}=S.m)}
+const act=(l,used=[])=>l.filter(x=>!x.off||used.includes(x.id)); // 使っているものだけ
+const cropNm=id=>id==='none'?'作付けなし':(by(CROPS,id)||{}).name||'';
+const clean=s=>String(s??'').replace(/[<>&"'`]/g,c=>({'<':'＜','>':'＞','&':'＆','"':'”',"'":'’','`':'’'}[c])).trim();
+
+// ===== 保存（まず、この機器の中に残す） =====
+const KEY='nosagyo-v1';
+const by=(l,id)=>l.find(x=>x.id===id);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=s=>{const t=String(s??'').normalize('NFKC').replace(/,/g,'').trim();return t!==''&&isFinite(t)?Number(t):NaN};
+const pos=s=>num(s)>0;
+const jd=s=>{const d=new Date(s+'T00:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+'日月火水木金土'[d.getDay()]+'）'};
+const blank=o=>({id:uid(),who:'boss',date:today(),work:'',fields:[],crops:[],st:'',en:'',brk:0,brkSet:false,h:0,plan:'',mats:[],nomat:false,macs:[],nomac:false,vol:'',target:'',qty:{},qu:{},unit:'',ex:{},memo:'',status:'done',del:false,hist:[],at:Date.now(),...o});
+const fresh=()=>({v:1,who:'boss',start:today(),off:{},offm:{},ack:{},sync:null,recs:[],plans:[],seen:{},m:M0()});
+function norm(d){d=JSON.parse(JSON.stringify(d).replace(/"mori"/g,'"boss"'));const m={...M0(),...d.m};Object.values(m).forEach(l=>l.forEach(x=>{if('name' in x)x.name=clean(x.name)}));m.works.forEach((w,i)=>{if(w.ord===undefined)w.ord=i});
+ const o={...fresh(),...d,m};if(!d.offm)Object.entries(o.off).forEach(([w,l])=>l.forEach(x=>{o.offm[w+'|'+x]={on:true,at:1}}));return o}
+function setOff(who,date,on){const l=(S.off[who]||[]).filter(d=>d!==date);if(on)l.push(date);S.off[who]=l;S.offm[who+'|'+date]={on,at:Date.now()}}
+let mem=null,broken=false,saveFailed=false;
+function load(){let t=null;try{t=localStorage.getItem(KEY);return t?norm(JSON.parse(t)):fresh()}catch(e){
+ if(t){broken=true;try{localStorage.setItem(KEY+'-yomenai-'+Date.now(),t)}catch(x){}}return mem||fresh()}} // 読めないときも、元の内容は別に残す
+// localStorage は書きこみが数秒遅れることがあるので、すぐに書きこむ保存先（IndexedDB）にも残す
+let rev=0,db=null;
+function dbPut(){if(db)try{db.transaction('s','readwrite',{durability:'strict'}).objectStore('s').put(JSON.stringify(S),'S')}catch(e){}}
+function persist(quiet){if(!quiet)kick();S.rev=rev=Math.max(rev,S.rev||0)+1;mem=S;dbPut();try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false}catch(e){saveFailed=true}}
+let S=load();bind();rev=S.rev||0;
+try{const q=indexedDB.open(KEY,1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{const d=q.result,g=d.transaction('s').objectStore('s').get('S');
+ g.onsuccess=()=>{db=d;let x=null;try{x=g.result&&norm(JSON.parse(g.result))}catch(e){}
+  if(x&&(x.rev||0)>rev){S=x;bind();rev=x.rev;broken=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!R&&!E)draw()}else if(rev)dbPut()}}}catch(e){}
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){S=load();bind();rev=Math.max(rev,S.rev||0);if(!R&&!E)draw()}});
+let V={page:'home',ym:today().slice(0,7),day:today()},R=null,E=null,orig=null,errs={},t0=0,msg='';
+
+const me=()=>by(WORKERS,S.who)||{name:'',boss:false};
+const live=()=>S.recs.filter(r=>!r.del);
+const mine=()=>live().filter(r=>me().boss||r.who===S.who);
+const W=()=>R&&by(WORKS,R.work)||{};
+const activeCrops=f=>uniq(PLANT.filter(p=>!p.off&&p.f===f&&p.s<=R.date&&R.date<=p.e).map(p=>f+'|'+p.c));
+const isSeed=m=>!!(by(MATS,m.id)||{}).seed;
+const seedName=m=>m.v==='oth'?m.name||'':(by(VARS,m.v)||{}).name||'';
+const rowCrops=()=>uniq(R.crops.map(k=>k.split('|')[1]));
+function cleanSeeds(){R.mats.forEach(m=>{if(isSeed(m)&&m.v&&m.v!=='oth'&&!rowCrops().includes((by(VARS,m.v)||{}).crop)){m.v='';m.amt=''}})} // 選んでいない品目の品種は外す
+const needDil=(r,m)=>m.id==='oth'?['bojo','josou'].includes(r.work):!!(by(MATS,m.id)||{}).dil;
+const isPest=()=>!!W().pest||(R.work==='josou'&&R.mats.length>0);
+// 同じ日・同じ作業・同じ圃場の記録をまとめて見て、入れ忘れと二重の入力を調べる
+const filled=(r,k)=>r.stub?!!r.has[k]:k==='mat'?r.mats.length>0:k==='mac'?r.macs.length>0:k==='qty'?Object.values(r.qty).some(pos):pos(r.ex[k]);
+const needs=w=>[...(w.qty?[['qty',w.qty]]:[]),...(w.mat==='req'?[['mat','資材']]:[]),...(w.mac==='req'?[['mac','機械']]:[]),...(w.ex||[]).filter(x=>x.r).map(x=>[x.k,x.l])];
+const group=r=>live().filter(x=>x.id!==r.id&&x.status==='done'&&x.date===r.date&&x.work===r.work&&x.fields.some(f=>r.fields.includes(f)));
+const lacks=r=>{const g=[r,...group(r)];return needs(by(WORKS,r.work)).filter(([k])=>!g.some(x=>filled(x,k))).map(x=>x[1])};
+// 量の単位は品目ごと。選んでいなければ、同じ品目の前回の単位を使う
+const unitOf=(r,k)=>(r.qu||{})[k]||r.unit||'';
+const curUnit=k=>{const u=unitOf(R,k);if(u)return u;const p=lastOf(R.work,r=>pos(r.qty[k])&&W().units.includes(unitOf(r,k)));return p?unitOf(p,k):''};
+const others=k=>group(R).filter(x=>x.who!==R.who&&filled(x,k));
+function prefill(){ // 予定の資材・機械、なければ前回の分を入れておく。ほかの人が入力済みなら空にする
+ if(!R.auto)return;const pl=by(S.plans,R.plan),q=pl&&pl.work===R.work?pl:null,p=lastOf(R.work,r=>r.mats.length||r.macs.length||r.nomat||r.nomac);
+ const pick=k=>others(k==='mats'?'mat':'mac').length?null:q&&(q[k]||[]).length?q:p,m=pick('mats'),c=pick('macs');
+ const txt=s=>!s?'':s===q?'予定で選んだ内容です。違えば直してください':jd(s.date)+'と同じです。違えば直してください';R.src={mat:txt(m),mac:txt(c)};
+ R.mats=m?structuredClone(m.mats):[];R.nomat=!!m&&!!m.nomat;R.vol=m&&m.vol||'';if(m===q&&q)R.target=q.target||'';
+ R.macs=c?[...c.macs]:[];R.nomac=!!c&&!!c.nomac;const ok=(l,id)=>!(by(l,id)||{}).off;R.mats=R.mats.filter(x=>ok(MATS,x.id)&&(!x.v||ok(VARS,x.v)));R.macs=R.macs.filter(x=>ok(MACS,x));cleanSeeds()} // 「使わない」にした物は入れない
+function syncCrops(){ // 日付・圃場が変わったら、選べる品目だけを残す
+ let out=[];
+ R.fields.forEach(f=>{if(f==='共通')return;const a=activeCrops(f);
+  if(!a.length)out.push(f+'|none');else if(a.length===1)out.push(a[0]);
+  else out.push(...a.filter(k=>R.crops.includes(k)))});
+ R.crops=out;cleanSeeds();if(V.page==='form')prefill()}
+function lastOf(work,f){return live().filter(r=>r.work===work&&r.status==='done'&&r.id!==R.id&&f(r)).sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at)[0]}
+function pickWork(id){
+ R.work=id;const w=W();R.mats=[];R.macs=[];R.nomat=R.nomac=false;R.qty={};R.ex={};R.vol='';R.target='';R.qu={};R.unit='';
+ if(!w.common)R.fields=R.fields.filter(f=>f!=='共通');
+ if(!R.st&&V.page==='form'){const t=live().filter(r=>r.who===R.who&&r.date===R.date&&r.en&&r.id!==R.id).map(r=>r.en).sort().pop();if(t){R.st=t;R.stAuto=true}}
+ R.auto=V.page==='form';prefill();
+
+ syncCrops()}
+
+function check(){
+ const e={},w=W();
+ if(!/^\d{4}-\d\d-\d\d$/.test(R.date))e.date='日付を入れてください';else if(R.date>today())e.date='先の日付は記録できません';
+ if(!R.work)e.work='作業を選んでください';
+ if(!R.fields.length)e.field='圃場を選んでください';
+ else if(R.fields.some(f=>f!=='共通'&&!R.crops.some(k=>k.startsWith(f+'|'))))e.crop='品目を選んでください';
+ if(!R.st||!R.en)e.time='開始と終了を選んでください';else if(mins(R.en)<=mins(R.st))e.time='終了は開始より後にしてください';else if(!(R.h>0))e.time='休憩が作業時間より長くなっています';
+ if(R.work){
+  if(w.mat){
+   if(!R.mats.length){if(w.mat==='opt'&&!R.nomat&&!others('mat').length)e.mat='資材を選ぶか「なし」を押してください'}
+   else if(R.mats.some(m=>m.id==='oth'&&!String(m.name||'').trim()))e.mat='その他の資材の名前を入れてください';
+   else if(R.mats.some(m=>isSeed(m)&&!seedName(m).trim()))e.mat='種の品種を選んでください';
+   else if(R.mats.some(m=>isSeed(m)&&!m.u))e.mat='種の単位を選んでください';
+   else if(R.mats.some(m=>needDil(R,m)?!pos(m.dil):!pos(m.amt)))e.mat='量（または希釈倍率）を数字で入れてください';
+   else if(R.mats.some(m=>needDil(R,m))&&!pos(R.vol))e.mat='まいた量を数字で入れてください'}
+  if(w.mac==='opt'&&!R.macs.length&&!R.nomac&&!others('mac').length)e.mac='機械を選ぶか「なし」を押してください';
+  if(w.qty&&!e.field&&!e.crop&&Object.values(R.qty).some(v=>String(v).trim())&&(R.crops.length?R.crops:['共通']).some(k=>!pos(R.qty[k])))e.qty=w.qty+'を数字で入れてください';else if(w.qty&&!e.field&&!e.crop&&(R.crops.length?R.crops:['共通']).some(k=>pos(R.qty[k])&&!curUnit(k)))e.qty='単位を選んでください';
+  (w.ex||[]).forEach(x=>{const v=R.ex[x.k];if(x.n&&v&&!pos(v))e.ex=x.l+'を数字で入れてください'})}
+ return e}
+function warnings(){
+ const w=[],o=live().filter(r=>r.id!==R.id&&r.date===R.date&&r.status==='done');
+ const tot=o.filter(r=>r.who===R.who).reduce((s,r)=>s+r.h,0)+R.h;
+ if(tot>12)w.push('この日の合計が'+fmtH(tot)+'になります。');
+ if(o.some(r=>r.who===R.who&&r.st&&r.en&&mins(r.st)<mins(R.en)&&mins(R.st)<mins(r.en)))w.push('自分のほかの記録と、時間が重なっています。');
+ const same=o.filter(r=>r.work===R.work&&r.fields.some(f=>R.fields.includes(f)));
+ if(same.some(r=>r.who===R.who))w.push('同じ日・圃場・作業の記録が、もうあります。');
+ if(R.crops.some(k=>k.endsWith('|none')))w.push('この日の作付けが登録されていない圃場があります。品目ごとの集計に入りません。');
+ const l=lacks(R);if(l.length)w.push(l.join('・')+'が空です。ほかの人が入れるなら、このままで大丈夫です。');
+ const dup=[['mat','資材'],['qty',W().qty]].filter(([k])=>filled(R,k)&&others(k).length);
+ if(dup.length)w.push(by(WORKERS,others(dup[0][0])[0].who).name+'さんも'+dup.map(x=>x[1]).join('・')+'を入れています。同じものなら、片方だけにしてください。');
+ return w}
+function store(status){
+ const n=structuredClone(R);delete n.prev;delete n.stAuto;delete n.auto;delete n.src;n.status=status;n.at=Date.now();
+
+ n.qu={};for(const k in n.qty)if(pos(n.qty[k]))n.qu[k]=curUnit(k);n.unit='';
+ for(const k in n.qty)if(!n.crops.includes(k)&&k!=='共通'){delete n.qty[k];delete n.qu[k]}
+ const i=S.recs.findIndex(r=>r.id===n.id);
+ if(i>=0){const old=structuredClone(S.recs[i]);const h=old.hist||[];delete old.hist;n.hist=[...h,old].slice(-10);S.recs[i]=n}else S.recs.push(n);
+ if((S.off[n.who]||[]).includes(n.date))setOff(n.who,n.date,false);
+ persist();const sec=Math.round((Date.now()-t0)/1000);
+ msg=saveFailed?'この開き方では、閉じると記録が消えます。':(status==='draft'?'下書きに残しました。':'保存しました。')+(orig?'':' 入力にかかった時間：'+sec+'秒');
+ V.day=n.date;V.ym=n.date.slice(0,7);R=null;V.page=V.back||'home';scrollTo(0,0);draw()}
+function save(){
+ errs=check();
+ if(Object.keys(errs).length){draw();const b=document.querySelector('.sec.bad');if(b)b.scrollIntoView({block:'center'});return}
+ const w=warnings();if(w.length)ask(w.join('\n')+'\n\nこのまま保存しますか？','保存する',()=>store('done'));else store('done')}
+function ask(text,yes,fn){const o=document.getElementById('ov');
+ o.innerHTML='<div class="ov"><div role="dialog" aria-modal="true"><p>'+esc(text)+'</p><div class="g2"><button class="b" id="no">戻る</button><button class="b on" id="ys">'+esc(yes)+'</button></div></div></div>';
+ document.getElementById('no').onclick=()=>o.innerHTML='';document.getElementById('ys').onclick=()=>{o.innerHTML='';fn()};document.getElementById('no').focus()}
+function openForm(r,isEdit){R=r;R.qu=R.qu||{};orig=isEdit?r.id:null;errs={};msg='';t0=Date.now();V.back=V.page;V.page='form';draw();scrollTo(0,0)}
+
+// ===== 時間（時計で選ぶ） =====
+const mins=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+const p2=n=>String(n).padStart(2,'0');
+const fmtH=h=>{const m=Math.round(h*60),a=Math.floor(m/60),b=m%60;return(a?a+'時間':'')+(b||!a?b+'分':'')};
+function calcH(){if(!R.st||!R.en)return;const s=mins(R.st),e=mins(R.en);if(!R.brkSet)R.brk=s<=720&&e>=780?60:0;R.h=Math.max(0,(e-s-R.brk)/60)}
+let C=null;
+function openClock(k){const t=R[k];C={k,step:'h',h:t?+t.slice(0,2):null,m:t?+t.slice(3):0,ap:null};drawClock()}
+function pickHour(n){const b=n%12;
+ if(C.ap)return b+(C.ap==='pm'?12:0);
+ if(C.k==='en'&&R.st)return b<+R.st.slice(0,2)?b+12:b; // 終了は、開始より後になる方を自動で選ぶ
+ return n===12||n<=3?b+12:b}
+function drawClock(){
+ const hr=C.step==='h',cur=hr?(C.h===null?null:C.h%12):C.m/5,pm=C.h!==null?C.h>=12:C.ap==='pm',known=C.h!==null||C.ap;let f='';
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,x=130+102*Math.sin(a),y=130-102*Math.cos(a);
+  f+=`<button class="ck ${cur===i?'on':''}" style="left:${x-25}px;top:${y-25}px" data-ck="${i}" aria-label="${hr?(i||12)+'時':i*5+'分'}">${hr?i||12:p2(i*5)}</button>`}
+ document.getElementById('ov').innerHTML=`<div class="ov"><div role="dialog" aria-modal="true" aria-label="時間を選ぶ"><h2 style="text-align:center">${C.k==='st'?'開始':'終了'}の${hr?'「時」':'「分」'}を選んでください</h2>
+ <div class="ctime"><button class="${hr?'on':''}" data-ck="toh">${C.h===null?'--':p2(C.h)}</button>:<button class="${hr?'':'on'}" data-ck="tom">${p2(C.m)}</button></div>
+ <div class="g2"><button class="b ${known&&!pm?'on':''}" data-ck="am">午前</button><button class="b ${known&&pm?'on':''}" data-ck="pm">午後</button></div>
+ <div class="clock">${cur===null?'':`<i style="transform:rotate(${cur*30}deg)"></i>`}${f}</div><button class="b" style="width:100%" data-ck="close">やめる</button></div></div>`}
+document.getElementById('ov').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(!b||!C)return;const v=b.dataset.ck;
+ if(v==='close'){C=null;document.getElementById('ov').innerHTML='';return}
+ if(v==='am'||v==='pm'){C.ap=v;if(C.h!==null)C.h=C.h%12+(v==='pm'?12:0)}
+ else if(v==='toh')C.step='h';else if(v==='tom'){if(C.h!==null)C.step='m'}
+ else if(C.step==='h'){C.h=pickHour(+v||12);C.step='m'}
+ else{C.m=v*5;const k=C.k;R[k]=p2(C.h)+':'+p2(C.m);if(k==='st')R.stAuto=false;C=null;document.getElementById('ov').innerHTML='';
+  if(V.page==='form'){calcH();if(Object.keys(errs).length)errs=check()}
+  draw();if(V.page==='form'){if(k==='st'&&!R.en)openClock('en');else if(!orig)scrollTo(0,document.getElementById('s-time').offsetTop-10)}return}
+ drawClock()});
+
+// ===== 予定とお知らせ =====
+const REM=[['','なし'],['eve','前の日の夕方6時'],['morn','当日の朝6時'],['h1','開始の1時間前']];
+const plans=()=>S.plans.filter(p=>!p.del); // 予定は全員に見せる
+const planDone=(p,who)=>live().some(r=>r.plan===p.id&&r.who===who&&r.status==='done');
+const allDone=p=>p.who.every(w=>planDone(p,w));
+const openFor=p=>!allDone(p);
+function remAt(p){if(!p.rem||(p.rem==='h1'&&!p.st))return null;const d=new Date(p.date+'T'+(p.rem==='h1'?p.st:p.rem==='morn'?'06:00':'18:00'));
+ if(p.rem==='eve')d.setDate(d.getDate()-1);if(p.rem==='h1')d.setHours(d.getHours()-1);return d.getTime()}
+const remKey=p=>[S.who,p.id,p.date,p.st,p.rem].join('|');
+function due(){return plans().filter(p=>{const t=remAt(p);return t&&t>=p.at&&t<=Date.now()&&p.date>=today()&&p.who.includes(S.who)&&!planDone(p,S.who)&&!S.seen[remKey(p)]})}
+const planTxt=p=>`${by(WORKS,p.work).name}　${p.crops.map(cropName).join('、')||p.fields.map(f=>f==='共通'?f:by(FIELDS,f).name).join('、')}`;
+const useTxt=p=>[(p.mats||[]).length?'資材：'+p.mats.map(m=>{const o=by(MATS,m.id);return(o?o.name:m.name)+(isSeed(m)&&seedName(m)?'「'+seedName(m)+'」':'')+(needDil(p,m)?(m.dil?' '+num(m.dil)+'倍':''):(m.amt?' '+num(m.amt)+(o&&o.u||m.u||''):''))}).join('、')+(p.vol?'（まく量 '+num(p.vol)+'L）':''):'',(p.macs||[]).length?'機械：'+p.macs.map(x=>by(MACS,x).name).join('、'):''].filter(Boolean);
+function drawRem(){document.getElementById('rem').innerHTML=due().map(p=>`<div class="remb" role="alert"><span><b>お知らせ</b><br>${p.date===today()?'今日':jd(p.date)}${p.st?' '+p.st+'から':''}<br>${[planTxt(p),...useTxt(p)].map(esc).join('<br>')}</span><button class="b" data-a="seen" data-v="${p.id}">確認した</button></div>`).join('')}
+setInterval(drawRem,20000);
+const md=s=>+s.slice(5,7)+'/'+ +s.slice(8);
+const shifted=(p,n)=>{const d=new Date((p.date<today()?today():p.date)+'T00:00');d.setDate(d.getDate()+n);return iso(d)}; // 過ぎた予定は、今日から数える
+function planHtml(p){const boss=me().boss,todo=p.who.includes(S.who)&&!planDone(p,S.who);
+ return`<div class="rec plan"><b>予定：${esc(planTxt(p))}</b>${p.who.includes(S.who)?'<span class="tag">自分の担当</span>':''}<br><span class="sub">${jd(p.date)}${p.st?'　'+p.st+'から':''}${p.rem?'　お知らせ：'+REM.find(x=>x[0]===p.rem)[1]:''}</span><br><span class="sub">${p.who.map(w=>by(WORKERS,w).name+'：'+(planDone(p,w)?'済':'まだ')).join('　')}</span>${useTxt(p).map(x=>'<br>'+esc(x)).join('')}${p.memo?'<br>'+esc(p.memo):''}
+ <div class="row" style="margin-top:8px">${todo&&p.date<=today()?`<button class="b on" data-a="pdone" data-v="${p.id}">完了して記録</button>`:''}${boss?btn('pedit',p.id,'直す'):''}${boss&&!allDone(p)?[[1,'1日'],[7,'1週間']].map(([n,l])=>btn('later',p.id+'|'+n,l+'ずらす（'+md(shifted(p,n))+'へ）')).join(''):''}</div></div>`}
+function checkP(){const e={};
+ if(!/^\d{4}-\d\d-\d\d$/.test(R.date))e.date='日付を入れてください';else if(R.date<today())e.date='今日から先の日付にしてください';
+ if(!R.work)e.work='作業を選んでください';if(!R.fields.length)e.field='圃場を選んでください';if(!R.pwho.length)e.pwho='作業する人を選んでください';
+ if(R.rem==='h1'&&!R.st)e.rem='1時間前のお知らせには、開始時間が必要です';
+ const no=v=>String(v??'').trim()&&!pos(v);
+ if(R.mats.some(m=>m.id==='oth'&&!String(m.name||'').trim()))e.mat='その他の資材の名前を入れてください';
+ else if(R.mats.some(m=>m.v==='oth'&&!seedName(m).trim()))e.mat='種の品種の名前を入れてください';
+ else if(no(R.vol)||R.mats.some(m=>no(m.amt)||no(m.dil)))e.mat='量は数字で入れてください';return e}
+function plan(){const w=W(),fs=act(FIELDS,R.fields);if(w.common)fs.push({id:'共通',name:'共通'});
+ const multi=R.fields.filter(f=>f!=='共通'&&activeCrops(f).length>1),t=remAt(R);
+ return`<header><button class="b" data-a="cancel">やめる</button><h1>${orig?'予定を直す':'予定を入れる'}</h1><span></span></header>`
+ +sec('date','日付',`<input type="date" class="in" aria-label="日付" data-c="date" min="${today()}" value="${R.date}">`)
+ +sec('work','作業',`<div class="g2">${act(WORKS,[R.work]).map(x=>btn('work',x.id,x.name,R.work===x.id)).join('')}</div>`)
+ +sec('field','圃場',`<div class="row">${fs.map(f=>btn('field',f.id,f.name,R.fields.includes(f.id))).join('')}</div>${multi.map(f=>`<div class="line"><span>${by(FIELDS,f).name}</span>${activeCrops(f).map(k=>btn('crop',k,cropNm(k.split('|')[1]),R.crops.includes(k))).join('')}</div>`).join('')}`,'いくつでも選べます')
+ +(w.mat?sec('mat','使う予定の資材',matHtml(),'量は後からでも入れられます'):'')
+ +(w.mac?sec('mac','使う予定の機械',`<div class="row">${act(MACS,R.macs).map(m=>btn('mac',m.id,m.name,R.macs.includes(m.id))).join('')}</div>`,'なくても保存できます'):'')
+ +sec('pwho','作業する人',`<div class="row">${act(WORKERS,R.pwho).map(x=>btn('pwho',x.id,x.name,R.pwho.includes(x.id))).join('')}</div>`)
+ +sec('st','開始時間',`<div class="g2">${tbtn('st','開始')}${R.st?'<button class="b" data-a="nost">時間を消す</button>':''}</div>`,'なくても保存できます')
+ +sec('rem','お知らせ',`<div class="row">${REM.map(([v,l])=>btn('rem',v,l,R.rem===v)).join('')}</div>${t&&t<Date.now()?'<div class="sub">この時刻はもう過ぎているので、お知らせは出ません。</div>':''}`)
+ +sec('memo','メモ',`<textarea class="in" rows="2" aria-label="メモ" data-b="memo">${esc(R.memo)}</textarea>`,'なくても保存できます')
+ +(orig?'<p><button class="b" data-a="pdel">この予定をごみ箱に入れる</button></p>':'')
+ +'<div class="bar"><div><button class="big" data-a="psave">予定を保存</button></div></div>'}
+function openPlan(p,isEdit){R={...blank({}),rem:'eve',pwho:[],...structuredClone(p)};if(p.who)R.pwho=[...p.who];orig=isEdit?p.id:null;errs={};msg='';V.back=V.page;V.page='plan';draw();scrollTo(0,0)}
+
+// ===== 画面 =====
+const tbtn=(k,l)=>`<button class="b tb ${R[k]?'set':''}" data-a="clock" data-v="${k}"><span class="sub">${l}</span><br><b>${R[k]||'選ぶ'}</b></button>`;
+const btn=(a,v,l,on)=>`<button class="b ${on?'on':''}" aria-pressed="${!!on}" data-a="${a}" data-v="${esc(v)}">${esc(l)}</button>`;
+const sec=(k,t,h,s)=>`<section id="s-${k}" class="sec ${errs[k]?'bad':''}"><h2>${t}${s?` <span class="sub">${s}</span>`:''}</h2>${h}${errs[k]?`<div class="err">${errs[k]}</div>`:''}</section>`;
+const inp=(b,v,u,l)=>`<input class="in num" inputmode="decimal" autocomplete="off" aria-label="${esc(l)}" data-b="${esc(b)}" value="${esc(v)}"><span>${esc(u)}</span>`;
+const cropName=k=>{const[f,c]=k.split('|');return c?by(FIELDS,f).name+' '+cropNm(c):k};
+function recHtml(r){const w=by(WORKS,r.work);
+ const place=r.fields.includes('共通')?['共通',...r.crops.map(cropName)].join('、'):r.crops.map(cropName).join('、')||r.fields.map(f=>by(FIELDS,f).name).join('、');
+ return`<button class="rec" data-a="edit" data-v="${r.id}"><b>${w?w.name:'作業が未入力'}</b>${r.status==='draft'?'<span class="tag">下書き</span>':''}<br>${esc(place||'圃場が未入力')}${w&&w.qty&&filled(r,'qty')?'<br>'+w.qty+'：'+Object.entries(r.qty).filter(x=>pos(x[1])).map(([k,v])=>(r.crops.length>1?esc(cropNm(k.split('|')[1]))+' ':'')+num(v)+esc(unitOf(r,k))).join('、'):''}<br><span class="sub">${jd(r.date)}　${by(WORKERS,r.who).name}　${r.st&&r.en?r.st+"～"+r.en+"（"+fmtH(r.h)+"）":r.h?fmtH(r.h):"時間が未入力"}${r.hist&&r.hist.length?'　訂正'+r.hist.length+'回':''}</span></button>`}
+const tabs=()=>`<nav class="bar"><div>${[['home','記録'],['cal','カレンダー'],['trash','ごみ箱'],...(me().boss?[['reg','登録']]:[])].map(([p,l])=>`<button class="tab ${V.page===p?'on':''}" data-a="page" data-v="${p}">${l}</button>`).join('')}</div></nav>`;
+function dayState(who,d){const r=live().filter(x=>x.who===who&&x.date===d);
+ if(r.some(x=>x.status==='draft'))return'draft';if(r.length)return'ok';if((S.off[who]||[]).includes(d))return'off';
+ return d>=S.start&&d<today()?'none':''}
+const uniq=l=>[...new Set(l)];
+const done=()=>live().filter(r=>r.status==='done');
+const few=l=>l.slice(0,5).map(esc).join('<br>')+(l.length>5?'<br>ほか'+(l.length-5)+'件':'');
+const noDetail=()=>uniq(done().filter(r=>lacks(r).length).map(r=>jd(r.date)+' '+by(WORKS,r.work).name+'：'+lacks(r).join('・')));
+const sig=r=>[...r.mats.map(m=>[m.id,m.v,m.name,m.u,num(m.amt),num(m.dil),m.dil?num(r.vol):''].join('|')),...Object.entries(r.qty).filter(x=>pos(x[1])).map(x=>x[0]+'='+num(x[1])+unitOf(r,x[0]))];
+const doubled=()=>uniq(done().filter(r=>group(r).some(x=>x.who!==r.who&&sig(x).some(s=>sig(r).includes(s)))).map(r=>jd(r.date)+' '+by(WORKS,r.work).name));function home(){
+ const own=live().filter(r=>r.who===S.who).sort((a,b)=>b.at-a.at),dr=mine().filter(r=>r.status==='draft');
+ const u=[],seen={};own.filter(r=>r.status==='done').forEach(r=>{const k=r.work+r.crops;if(!seen[k]&&u.length<3){seen[k]=1;u.push(r)}});
+ const ps=plans().filter(p=>openFor(p)&&p.date<=ago(-1)).sort((a,b)=>(a.date+a.st).localeCompare(b.date+b.st)),grp=(l,f)=>{const x=ps.filter(f);return x.length?`<h2>${l}</h2>${x.map(planHtml).join('')}`:''};
+ const pl=grp('終わっていない予定',p=>p.date<today())+grp('今日の予定',p=>p.date===today())+grp('明日の予定',p=>p.date>today());
+ let al='';if(me().boss){const n=noDetail(),db=doubled();if(db.length)al+=`<div class="alert"><b>二重の入力かもしれません</b><br>${few(db)}</div>`;if(n.length)al+=`<div class="alert"><b>資材や量が未入力</b><br>${few(n)}</div>`;
+  const y=act(WORKERS).filter(w=>!dayState(w.id,today())).map(w=>w.name);if(y.length)al+=`<div class="alert"><b>今日まだ入れていない人</b><br>${y.join('、')}</div>`}
+ return`<header><h1>農作業記録</h1>${S.sync?`<b>${me().name}</b>`:`<label class="sub">使う人 <select class="in" style="width:auto" data-c="who">${act(WORKERS,[S.who]).map(w=>`<option value="${w.id}" ${w.id===S.who?'selected':''}>${w.name}</option>`).join('')}</select></label>`}</header>
+ ${syncBar()}${broken?'<div class="alert">前の内容を読めなかったため、新しく始めています。元の内容は消さずに残してあります。</div>':''}${setup()}${msg?`<div class="toast" role="status">${msg}</div>`:''}
+ <p><button class="big" data-a="new">＋ 記録する</button></p>${pl}${al}
+ ${dr.length?`<h2>下書き（続きを入れてください）</h2>${dr.map(recHtml).join('')}`:''}
+ ${u.length?`<h2>前回と同じ内容で入れる</h2><div class="row">${u.map(r=>btn('copy',r.id,by(WORKS,r.work).name+'／'+(r.crops.map(cropName).join('、')||'共通'))).join('')}</div>`:''}
+ <h2 style="margin-top:18px">最近の記録（押すと直せます）</h2>${mine().filter(r=>r.status==='done').sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at).slice(0,8).map(recHtml).join('')||'<p class="sub">まだ記録がありません。</p>'}${tabs()}`}
+function cal(){
+ const[y,m]=V.ym.split('-').map(Number),first=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate();let c='';
+ for(let i=0;i<first;i++)c+='<span></span>';
+ for(let i=1;i<=n;i++){const d=V.ym+'-'+String(i).padStart(2,'0'),s=dayState(S.who,d);
+  c+=`<button class="d ${s} ${V.day===d?'sel':''}" data-a="day" data-v="${d}">${i}${plans().some(p=>p.date===d&&openFor(p))?'<small class="pl">予定</small>':''}<small>${{ok:'済',draft:'下書き',none:'なし',off:'休み'}[s]||''}</small></button>`}
+ const l=mine().filter(r=>r.date===V.day),off=(S.off[S.who]||[]).includes(V.day),own=l.some(r=>r.who===S.who);
+ return`<header><button class="b" data-a="mon" data-v="-1">前の月</button><h1>${y}年${m}月</h1><button class="b" data-a="mon" data-v="1">次の月</button></header>
+ ${msg?`<div class="toast" role="status">${msg}</div>`:''}<div class="cal">${[...'日月火水木金土'].map(x=>`<span class="sub">${x}</span>`).join('')}${c}</div>
+ <p class="sub">色は${me().name}さんの記録です。「なし」は入れ忘れか休みの日です。</p>
+ <h2>${jd(V.day)}</h2>${me().boss&&V.day>=S.start?`<p class="sub">${act(WORKERS).map(w=>w.name+'：'+({ok:'済',draft:'下書き',none:'なし',off:'休み'}[dayState(w.id,V.day)]||'まだ')).join('　')}</p>`:''}
+ ${plans().filter(p=>p.date===V.day).map(planHtml).join('')}${l.map(recHtml).join('')}<div class="row">${V.day<=today()?'<button class="b on" data-a="newday">＋ この日の記録を入れる</button>':''}${me().boss&&V.day>=today()?`<button class="b ${V.day>today()?'on':''}" data-a="newplan">＋ 予定を入れる</button>`:''}${own?'':btn('off',V.day,off?'休みを取り消す':'この日は休み',off)}</div>${tabs()}`}
+// ===== ドライブへの送信 =====
+// 直した時刻（at）が、ドライブに届いた時刻（ack）とちがうものを「未送信」とする
+let syncT=0,syncing=false,syncErr='';const refused={};
+function allItems(){const b=me().boss,o=[],put=(t,id,at,d)=>o.push({t,id,at:at||0,d});
+ if(b)['workers','works','fields','crops','vars','plant','mats','macs'].forEach(c=>S.m[c].forEach(x=>put('m:'+c,x.id,x.at,x)));
+ Object.entries(S.offm).forEach(([k,x])=>{if(b||k.startsWith(S.who+'|'))put('off',k,x.at,x)});
+ if(b)S.plans.forEach(p=>put('plan',p.id,p.at,p));
+ S.recs.forEach(r=>{if(!r.stub&&(b||r.who===S.who))put('rec',r.id,r.at,r)});return o}
+const keyOf=i=>i.t+'/'+i.id;
+const unsent=()=>allItems().filter(i=>S.ack[keyOf(i)]!==i.at);
+function rowOf(r){const u=useTxt(r),w=by(WORKS,r.work)||{},cut=k=>(u.find(x=>x.startsWith(k))||'').slice(k.length);
+ return[r.date,(by(WORKERS,r.who)||{}).name||'',w.name||'',[...(r.fields.includes('共通')?['共通']:[]),...r.crops.map(cropName)].join('、'),r.st||'',r.en||'',r.brk||0,Math.round((r.h||0)*100)/100,cut('資材：'),cut('機械：'),
+  Object.entries(r.qty).filter(x=>pos(x[1])).map(([k,v])=>cropName(k)+' '+num(v)+unitOf(r,k)).join('、'),[...(w.ex||[]).filter(x=>r.ex[x.k]).map(x=>x.l+' '+r.ex[x.k]+(x.u||'')),r.target].filter(Boolean).join('、'),r.memo||'',r.del?'ごみ箱':r.status==='draft'?'下書き':'']}
+async function post(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),40000);
+ try{const r=await fetch(S.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
+function applyItem(i){const k=keyOf(i),put=l=>{const n=l.findIndex(x=>x.id===i.id),cur=n>=0?l[n]:null;
+  if(cur&&S.ack[k]!==(cur.at||0)&&(cur.at||0)>i.at)return; // この機器の方が新しい。次に送る
+  if(n>=0)l[n]=i.d;else l.push(i.d);S.ack[k]=i.at};
+ if(i.t==='rec')put(S.recs);else if(i.t==='plan')put(S.plans);else if(i.t.startsWith('m:')){const l=S.m[i.t.slice(2)];if(l)put(l)}
+ else if(i.t==='off'){const c=S.offm[i.id];if(c&&S.ack[k]!==c.at&&c.at>i.at)return;const[w,d]=i.id.split('|');setOff(w,d,i.d.on);S.offm[i.id]=i.d;S.ack[k]=i.at}}
+async function sync(){
+ if(!S.sync||syncing)return;syncing=true;syncErr='';paintSync();
+ try{for(let n=0;n<60;n++){
+  const s=S.sync,first=!s.joined,out=first?[]:unsent().filter(i=>refused[keyOf(i)]!==i.at).slice(0,100);
+  const res=await post({k:s.k,since:s.seq,items:out.map(i=>i.t==='rec'?{...i,d:{...i.d},row:rowOf(i.d)}:i)});
+  if(res.err)throw Error(res.err);if(!S.sync||S.sync.k!==s.k)return;
+  if(first){
+   if(!res.has&&!res.boss)throw Error('boss');
+   if(s.was&&s.was!==res.who&&s.left)throw Error('left');
+   if(res.has&&s.was!==res.who){ // ドライブの内容をもとにする。この機器の前の内容は別に残す
+    if(S.recs.length||S.plans.length||S.m.fields.length)try{localStorage.setItem(KEY+'-mae-'+Date.now(),JSON.stringify({...S,sync:null}))}catch(e){}
+    Object.assign(S,{recs:[],plans:[],off:{},offm:{},ack:{},seen:{}});Object.keys(S.m).forEach(k=>{S.m[k]=[]})}
+   S.who=res.who;S.sync.joined=true}
+  res.items.forEach(applyItem);res.saved.forEach(([k,at])=>{S.ack[k]=at});res.bad.forEach(([k])=>{const i=out.find(x=>keyOf(x)===k);if(i)refused[k]=i.at});
+  S.m.works.sort((a,b)=>a.ord-b.ord);S.start=res.start&&res.start<S.start?res.start:S.start;S.sync.seq=res.seq;S.sync.last=Date.now();bind();persist(true);
+  if(!first&&!unsent().some(i=>refused[keyOf(i)]!==i.at))break}
+ }catch(e){syncErr={key:'このリンクは使えなくなっています。代表の人に、新しいリンクをもらってください。',boss:'先に、代表の人の機器をドライブにつないでください。',left:'前に使っていた人の未送信の記録があります。前の人のリンクで開き、送ってからつないでください。',server:'ドライブ側で受け取れませんでした。少し後で、もう一度送ります。'}[e.message]||'まだ送れません。電波のある所で開くと、自動で送ります。'}
+ finally{syncing=false;if(!R&&!E)draw();else paintSync()}}
+function kick(){if(S.sync){clearTimeout(syncT);syncT=setTimeout(sync,1500)}}
+function syncHtml(){
+ if(!S.sync)return'<div class="note">記録はこの機器の中だけに残ります。ドライブにはまだつないでいません。</div>';
+ const l=unsent(),n=l.length,b=l.filter(i=>refused[keyOf(i)]===i.at).length,d=new Date(S.sync.last||0);
+ return`<div class="${n||syncErr?'note':'toast'}" role="status">${n?`<b>未送信 ${n}件</b>`:S.sync.joined?`送信済み（${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${p2(d.getMinutes())}）`:'ドライブにつないでいます'}${syncing?'　送っています…':''}${syncErr?'<br>'+syncErr:''}${b?`<br>ドライブが受け取らなかったものが${b}件あります。代表の人に知らせてください。`:''}${!syncing&&(n||syncErr)?'<br><button class="b" data-a="sync">今すぐ送る</button>':''}</div>`}
+const syncBar=()=>`<div id="sync">${syncHtml()}</div>`;
+function paintSync(){const e=document.getElementById('sync');if(e)e.innerHTML=syncHtml()}
+const okUrl=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
+function join(){const h=new URLSearchParams(location.hash.slice(1)),k=h.get('k'),url=h.get('s');if(!k||!url)return;history.replaceState(null,'',location.pathname+location.search);
+ if(!okUrl(url)||!/^\w{32,100}$/.test(k)){msg='このリンクは正しくないようです。代表の人に確かめてください。';draw();return}
+ if(S.sync&&S.sync.k===k){sync();return}
+ ask('この機器を、農作業記録のドライブにつなぎます。\nこれからは、入れた記録が自動で送られます。\n\nご自分用のリンクでまちがいありませんか？','つなぐ',()=>{const o=S.sync;
+  S.sync={url,k,seq:0,joined:false,last:0,was:o&&o.joined?S.who:o?o.was:'',left:o?unsent().length:0};R=null;E=null;V.page='home';persist(true);sync()})}
+addEventListener('online',()=>sync());addEventListener('hashchange',join);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(()=>{if(!document.hidden)sync()},60000);
+
+// ===== 登録の画面 =====
+const nm=l=>()=>act(l()).map(x=>[x.id,x.name]);
+const AMT=[['','使わない'],['opt','使うことがある'],['req','必ず使う']];
+const isPesti=d=>['農薬','除草剤'].includes(d.k);
+const CATS={
+ fields:{t:'圃場',f:[{k:'name',l:'圃場の名前',req:1},{k:'a',l:'面積',t:'num',u:'a',req:1}],sub:d=>d.a+'a'},
+ crops:{t:'品目',f:[{k:'name',l:'品目の名前',req:1}],sub:d=>act(VARS).filter(v=>v.crop===d.id).length+'品種'},
+ vars:{t:'品種',need:['crops'],f:[{k:'crop',l:'品目',t:'pick',opt:nm(()=>CROPS),req:1,lock:1},{k:'name',l:'品種の名前',req:1},{k:'u',l:'1袋に入っている量の単位',t:'pick',opt:()=>SEED_UNITS.filter(u=>u!=='袋').map(u=>[u,u]),lock:1},{k:'prices',l:'1袋の値段',t:'price',per:'1袋に',s:'わからなければ空のままで保存できます'}],sub:d=>cropNm(d.crop)},
+ plant:{t:'作付け',need:['fields','crops'],f:[{k:'f',l:'圃場',t:'pick',opt:nm(()=>FIELDS),req:1},{k:'c',l:'品目',t:'pick',opt:nm(()=>CROPS),req:1},{k:'a',l:'この品目の面積',t:'num',u:'a',req:1},{k:'s',l:'始まりの日',t:'date',req:1,s:'土づくりなど、最初の作業の日'},{k:'e',l:'終わりの日',t:'date',req:1,s:'片付けまで。後から変えられます'}],sub:d=>d.a+'a　'+md(d.s)+'～'+d.e.slice(0,4)+'/'+md(d.e)},
+ mats:{t:'資材',f:[{k:'name',l:'資材の名前',req:1},{k:'k',l:'種類',t:'pick',opt:()=>KINDS.map(x=>[x,kindNm(x)]),req:1,lock:1},{k:'dil',l:'使い方',t:'pick',opt:()=>[[1,'水で薄める'],[0,'そのまま使う']],req:1,lock:1,show:isPesti},{k:'u',l:'単位',t:'pick',opt:d=>(isPesti(d)&&d.dil?['mL','g']:['kg','g','L','mL','袋','本','枚','m','箱','個']).map(u=>[u,u]),req:1,lock:1},{k:'prices',l:'値段',t:'price',per:'これで',s:'わからなければ空のままで保存できます'}],sub:d=>kindNm(d.k)+(d.prices&&d.prices.length?'':'　値段が未入力')},
+ macs:{t:'機械',f:[{k:'name',l:'機械の名前',req:1},{k:'prices',l:'1時間あたりの金額',t:'price',s:'わからなければ空のままで保存できます'}],sub:d=>d.prices&&d.prices.length?'':'金額が未入力'},
+ workers:{t:'作業者',f:[{k:'name',l:'名前',req:1}],sub:d=>d.boss?'すべて見られる人':''},
+ works:{t:'作業内容',f:[{k:'name',l:'作業の名前',req:1},{k:'mat',l:'資材',t:'pick',opt:()=>AMT,show:d=>!['bojo','josou'].includes(d.id)},{k:'ks',l:'出す資材の種類',t:'multi',opt:()=>KINDS.map(x=>[x,kindNm(x)]),show:d=>d.mat&&!['bojo','josou'].includes(d.id)},{k:'mac',l:'機械',t:'pick',opt:()=>AMT}],sub:()=>''}};
+const items=c=>S.m[c].filter(x=>!x.seed);
+const title=(c,d)=>c==='plant'?by(FIELDS,d.f).name+' '+cropNm(d.c):d.name;
+const usedIn=(c,id)=>[...S.recs,...S.plans].some(r=>(r.mats||[]).some(m=>c==='mats'?m.id===id:c==='vars'&&m.v===id));
+function setup(){if(!me().boss)return'';const n=[['fields','圃場'],['crops','品目'],['plant','作付け（どの圃場に何を作るか）']];if(n.every(([c])=>act(S.m[c]).length))return'';
+ return`<div class="sec"><h2>はじめに登録してください</h2>${n.map(([c,l],i)=>`<button class="b cat" data-a="rcat" data-v="${c}"><span>${i+1}. ${l}</span><span>${act(S.m[c]).length?'済':'まだ'}</span></button>`).join('')}<div class="sub">資材と機械は「登録」の画面で、後から足せます。</div></div>`}
+function reg(){return`<header><h1>登録</h1></header>${msg?`<div class="toast" role="status">${msg}</div>`:''}${Object.entries(CATS).map(([c,x])=>`<button class="b cat" data-a="rcat" data-v="${c}"><b>${x.t}</b><span class="sub">${act(items(c)).length}件</span></button>`).join('')}
+ <section class="sec"><h2>控え</h2><p class="sub" style="margin-top:0">登録と記録をまとめて1つのファイルに残します。別の機器へ移すときにも使います。</p><div class="row"><button class="b" data-a="exp">控えを作る</button>${S.sync?"":`<button class="b" data-a="imp">控えから戻す</button>`}</div><input type="file" id="impf" accept=".json,application/json" hidden></section>${tabs()}`}
+function reglist(){const c=V.cat,x=CATS[c],l=items(c),miss=(x.need||[]).filter(n=>!act(S.m[n]).length);
+ return`<header><button class="b" data-a="page" data-v="reg">戻る</button><h1>${x.t}</h1><span></span></header>${msg?`<div class="toast" role="status">${msg}</div>`:''}
+ ${miss.length?`<div class="alert">先に${miss.map(n=>CATS[n].t).join('と')}を登録してください。</div>${miss.map(n=>btn('rcat',n,CATS[n].t+'を登録する')).join(' ')}`:`<button class="big" data-a="radd">＋ ${x.t}を追加</button>`}
+ ${[...l].sort((a,b)=>(a.off?1:0)-(b.off?1:0)).map(d=>`<div style="display:flex;gap:8px;align-items:center"><button class="rec ${d.off?'off':''}" data-a="redit" data-v="${d.id}"><b>${title(c,d)}</b>${d.off?'<span class="tag">使わない</span>':''}<br><span class="sub">${x.sub(d)}</span></button>${c==='works'&&!d.off?`<button class="b" data-a="wup" data-v="${d.id}" aria-label="${d.name}を上へ">↑</button>`:''}</div>`).join('')}${tabs()}`}
+function openEdit(c,d,isNew){E={c,isNew,d:structuredClone(d)};E.was=JSON.stringify(E.d);errs={};msg='';V.page='regedit';draw();scrollTo(0,0)}
+function regedit(){const{c,d,isNew}=E,x=CATS[c],used=!isNew&&usedIn(c,d.id);
+ return`<header><button class="b" data-a="eback">やめる</button><h1>${x.t}を${isNew?'追加':'直す'}</h1><span></span></header>`+x.f.filter(f=>!f.show||f.show(d)).map(f=>{const v=d[f.k];let h;
+  if(f.lock&&used)h=`<b>${esc(f.k==='crop'?cropNm(v):f.k==='dil'?(v?'水で薄める':'そのまま使う'):v)}</b><div class="sub">記録で使っているので変えられません。変わったときは、新しく追加してください。</div>`;
+  else if(f.t==='pick'||f.t==='multi')h=`<div class="row">${f.opt(d).map(([a,l])=>btn(f.t==='pick'?'epick':'emulti',f.k+'>'+a,l,f.t==='pick'?String(v??(f.req?null:''))===String(a):(v||[]).includes(a))).join('')}</div>`;
+  else if(f.t==='price')h=(d.prices||[]).map((p,i)=>`<div style="${i?'border-top:1px solid var(--line);margin-top:10px':''}"><div class="line"><input type="date" class="in" style="width:auto" aria-label="この値段が始まる日" data-e="prices.${i}.from" value="${p.from}"><span>から</span></div><div class="line">${einp(`prices.${i}.yen`,p.yen,'円','金額')}${f.per?`<span>${f.per}</span>${einp(`prices.${i}.per`,p.per,d.u||'','入っている量')}`:''}</div>${i?btn('pdrop',String(i),'この行を外す'):''}</div>`).join('')+`<div class="line">${btn('padd','',(d.prices||[]).length?'＋ 値段が変わったとき':'＋ 値段を入れる')}</div>`;
+  else if(f.t==='num')h=einp(f.k,v,f.u,f.l);
+  else h=`<input class="in" ${f.t==='date'?'type="date"':''} aria-label="${f.l}" data-e="${f.k}" value="${esc(v)}">`;
+  return sec(f.k,f.l,h,f.s||(f.req?'':'なくても保存できます'))}).join('')
+ +(isNew||d.boss?'':`<p>${btn('eoff','',d.off?'また使う':'使わないことにする')}</p><p class="sub">「使わない」にすると選ぶ画面に出なくなります。前の記録は残ります。</p>`)
+ +'<div class="bar"><div><button class="big" data-a="esave">登録する</button></div></div>'}
+const einp=(k,v,u,l)=>`<input class="in num" inputmode="decimal" autocomplete="off" aria-label="${l}" data-e="${k}" value="${esc(v)}"><span>${u}</span>`;
+function checkE(){const{c,d}=E,x=CATS[c],e={};
+ x.f.filter(f=>!f.show||f.show(d)).forEach(f=>{const v=d[f.k];
+  if(f.t==='num'){if(!pos(v))e[f.k]=f.l+'を数字で入れてください'}
+  else if(f.t==='price'){const l=(d.prices||[]).filter(p=>String(p.yen??'').trim()||String(p.per??'').trim());
+   if(l.some(p=>!(num(p.yen)>=0)||(f.per&&!pos(p.per))))e.prices=f.per?'金額と入っている量を、両方とも数字で入れてください':'金額を数字で入れてください';
+   else if(l.some(p=>!p.from))e.prices='始まる日を入れてください';else if(new Set(l.map(p=>p.from)).size<l.length)e.prices='同じ日の値段が2つあります';
+   else if(f.per&&l.length&&!d.u)e.u='単位を選んでください'}
+  else if(f.req&&(v===undefined||v===null||!String(v).trim()))e[f.k]=f.l+(f.t==='pick'?'を選んでください':'を入れてください');
+  else if(f.t==='pick'&&f.req&&!f.opt(d).some(o=>String(o[0])===String(v))&&!(f.lock&&usedIn(c,d.id))&&!(S.m[c].find(y=>y.id===d.id)||{})[f.k])e[f.k]=f.l+'を選んでください'});
+ if(c==='mats'&&!e.u&&isPesti(d)&&d.dil&&!['mL','g'].includes(d.u))e.u='単位を選んでください';
+ if(!e.name&&d.name!==undefined&&S.m[c].some(y=>y.id!==d.id&&y.name===clean(d.name)&&(c!=='vars'||y.crop===d.crop)))e.name='同じ名前がもう登録されています';
+ if(c==='plant'&&!e.s&&!e.e&&d.e<d.s)e.e='終わりの日は、始まりの日より後にしてください';return e}
+function saveE(){errs=checkE();if(Object.keys(errs).length){draw();document.querySelector('.sec.bad')?.scrollIntoView({block:'center'});return}
+ const{c,d,isNew}=E,go=()=>{if('name' in d)d.name=clean(d.name);if('a' in d)d.a=num(d.a);if(c==='mats'&&!isPesti(d))d.dil=0;
+  if(d.prices)d.prices=d.prices.filter(p=>String(p.yen??'').trim()).map(p=>({from:p.from,yen:num(p.yen),...(p.per?{per:num(p.per)}:{})})).sort((a,b)=>a.from.localeCompare(b.from));
+  d.at=Date.now();const l=S.m[c],i=l.findIndex(y=>y.id===d.id);if(c==='works'&&d.ord===undefined)d.ord=l.length;if(i>=0)l[i]=d;else l.push(d);bind();persist();E=null;V.page='reglist';msg=saveFailed?'この開き方では、閉じると登録が消えます。':title(c,d)+'を登録しました。';scrollTo(0,0);draw()};
+ if(c==='plant'&&!d.off){const f=by(FIELDS,d.f),sum=PLANT.filter(p=>p.id!==d.id&&!p.off&&p.f===d.f&&p.s<=d.e&&d.s<=p.e).reduce((s,p)=>s+p.a,num(d.a));
+  if(sum>f.a){ask('同じ時期の作付けを合わせると'+Math.round(sum*100)/100+'aになり、'+f.name+'の面積（'+f.a+'a）より広くなります。\n\nこのまま登録しますか？','登録する',go);return}}
+ go()}
+function doExport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,sync:null,ack:{}})],{type:'application/json'}));a.download='農作業記録の控え_'+today().replace(/-/g,'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg='控えを作りました。「ダウンロード」の中を確かめてください。'}
+async function doImport(file){let d=null;try{d=JSON.parse(await file.text())}catch(e){}
+ if(!d||!d.m||!Array.isArray(d.recs)||!Array.isArray(d.plans)||!Array.isArray(d.m.fields)){msg='このファイルは、農作業記録の控えではないようです。何も変えていません。';draw();return}
+ ask('今の内容（記録'+S.recs.length+'件）を、控えの内容（記録'+d.recs.length+'件）に入れかえます。よろしいですか？','入れかえる',()=>{try{localStorage.setItem(KEY+'-mae',JSON.stringify(S))}catch(e){}
+  S=norm(d);bind();persist();V.page='reg';msg='控えの内容に入れかえました。';draw()})}
+function trash(){const l=S.recs.filter(r=>r.del&&(me().boss||r.who===S.who)),dp=me().boss?S.plans.filter(p=>p.del):[];
+ return`<header><h1>ごみ箱</h1></header>${l.map(r=>`${recHtml(r).replace('data-a="edit"','disabled')}<button class="b" data-a="restore" data-v="${r.id}">元に戻す</button>`).join('')+dp.map(p=>`<div class="rec">予定：${esc(planTxt(p))}<br><span class="sub">${jd(p.date)}</span></div><button class="b" data-a="prestore" data-v="${p.id}">元に戻す</button>`).join('')||'<p class="sub">ごみ箱は空です。</p>'}${tabs()}`}
+function seedHtml(m,i){const cs=rowCrops(),n=R.mats.filter(isSeed).length,last=R.mats.map(isSeed).lastIndexOf(true)===i;
+ return`<div style="border-top:1px solid var(--line);margin-top:10px"><div class="line"><span>品種</span>${cs.flatMap(c=>VARS.filter(v=>v.crop===c&&(!v.off||m.v===v.id)).map(v=>btn('var',i+'>'+v.id,(cs.length>1?cropNm(c)+' ':'')+v.name,m.v===v.id))).join('')}${btn('var',i+'>oth','その他',m.v==='oth')}</div>${cs.length?'':'<div class="sub">圃場と品目を選ぶと、品種が出ます。</div>'}
+ ${m.v==='oth'?`<div class="line"><input class="in" placeholder="品種の名前" aria-label="品種の名前" data-b="mats.${i}.name" value="${esc(m.name)}"></div>`:''}
+ <div class="line"><span class="nm">種の量</span>${inp(`mats.${i}.amt`,m.amt,m.u||'','種の量')}</div><div class="line"><span>単位</span>${SEED_UNITS.map(u=>btn('su',i+'>'+u,u,m.u===u)).join('')}</div>
+ ${n>1||last?`<div class="line">${last?btn('seedadd','','＋ 別の品種'):''}${n>1?btn('seeddel',String(i),'この品種を外す'):''}</div>`:''}</div>`}
+function matHtml(){
+ const w=W(),list=act(MATS,R.mats.map(m=>m.id)).filter(m=>(w.ks||[]).includes(m.k)),has=id=>R.mats.some(m=>m.id===id);
+ let h=`<div class="row">${list.map(m=>btn('mat',m.id,m.name,has(m.id))).join('')}${btn('mat','oth','その他',has('oth'))}${w.mat==='opt'&&V.page==='form'?btn('nomat','','なし',R.nomat):''}</div>`;
+ R.mats.forEach((m,i)=>{const o=by(MATS,m.id),nm=o?o.name:'その他';if(isSeed(m)){h+=seedHtml(m,i);return}
+  h+=`<div class="line">${o?`<span class="nm">${nm}</span>`:`<input class="in nm" style="width:auto" placeholder="資材の名前" aria-label="資材の名前" data-b="mats.${i}.name" value="${esc(m.name)}">`}${needDil(R,m)?inp(`mats.${i}.dil`,m.dil,'倍',nm+'の希釈倍率'):inp(`mats.${i}.amt`,m.amt,o?o.u:'',nm+'の量')}${o?'':`<input class="in" style="width:80px" placeholder="単位" aria-label="単位" data-b="mats.${i}.u" value="${esc(m.u)}">`}</div>${needDil(R,m)?`<div class="sub" data-use="${i}"></div>`:''}`});
+ if(R.mats.some(m=>needDil(R,m)))h+=`<div class="line"><b class="nm">${V.page==='plan'?'まく量':'まいた量'}</b>${inp('vol',R.vol,'L','まく量')}</div>`;
+ if(isPest())h+=`<div class="line"><input class="in" placeholder="対象の病害虫・雑草（なくても保存できます）" aria-label="対象の病害虫・雑草" data-b="target" value="${esc(R.target)}"></div>`;
+ return h}
+function form(){
+ const w=W(),fs=act(FIELDS,R.fields);if(w.common)fs.push({id:'共通',name:'共通'});
+ let h=`<header><button class="b" data-a="cancel">やめる</button><h1>${orig?'記録を直す':'記録する'}</h1><span class="sub">${by(WORKERS,R.who).name}</span></header>`;
+ h+=sec('date','日付',`<div class="row">${btn('date',today(),'今日',R.date===today())}${btn('date',ago(1),'昨日',R.date===ago(1))}<input type="date" class="in" style="width:auto;flex:1" aria-label="日付" data-c="date" max="${today()}" value="${R.date}"></div>`,R.plan&&!orig?"予定の日付です。違えば直してください":"");
+ h+=sec('work','作業',`<div class="g2">${act(WORKS,[R.work]).map(x=>btn('work',x.id,x.name,R.work===x.id)).join('')}</div>`);
+ if(!R.work)return h+bar();
+ h+=sec('field','圃場',`<div class="row">${fs.map(f=>btn('field',f.id,f.name,R.fields.includes(f.id))).join('')}</div>${fs.length?'':'<div class="sub">圃場がまだありません。代表の人が「登録」の画面で入れてください。</div>'}`,'いくつでも選べます');
+ const multi=R.fields.filter(f=>f!=='共通'&&activeCrops(f).length>1);
+ if(R.crops.length||multi.length){let c='';
+  R.fields.filter(f=>f!=='共通').forEach(f=>{const a=activeCrops(f);
+   if(a.length>1)c+=`<div class="line"><span>${by(FIELDS,f).name}</span>${isPest()?'':btn('all',f,'全部',a.every(k=>R.crops.includes(k)))}${a.map(k=>btn('crop',k,cropNm(k.split('|')[1]),R.crops.includes(k))).join('')}</div>`;
+   else c+=`<div class="line">${by(FIELDS,f).name}：<b>${cropNm((a[0]||f+'|none').split('|')[1])}</b>${a.length?'':'<div class="sub">この日の作付けが登録されていません。</div>'}</div>`});
+  if(multi.length&&isPest())c+='<div class="sub">使える農薬は品目ごとに違うので、1つずつ選んでください。</div>';
+  h+=sec('crop','品目',c)}
+ h+=sec('time','自分の作業時間',`<div class="g2">${tbtn('st','開始')}${tbtn('en','終了')}</div><div class="line"><span>休憩</span>${[[0,'なし'],[30,'30分'],[60,'60分'],[90,'90分']].map(([v,l])=>btn('brk',String(v),l,R.brk===v)).join('')}</div>${R.brk&&!R.brkSet?'<div class="sub">昼をまたぐので、休憩1時間を引きました。違えば直してください。</div>':''}${R.st&&R.en&&R.h>0?`<div style="margin-top:8px"><b>${fmtH(R.h)}</b></div>`:R.h>0&&!R.st?`<div class="sub">前の記録は${fmtH(R.h)}です。開始と終了を入れ直してください。</div>`:''}`,R.stAuto?'開始は前の作業の終わりです':'');
+
+ {
+  const hint=k=>{const o=others(k);return o.length&&!filled(R,k)?by(WORKERS,o[0].who).name+'さんが入力済みです。空のままで保存できます':R.auto&&R.src&&filled(R,k)?R.src[k]||'':''};
+  if(w.qty)h+=sec('qty',w.qty,(R.crops.length?R.crops:['共通']).map(k=>`<div class="line"><span class="nm">${esc(cropName(k))}</span>${inp('qty.'+k,R.qty[k],'',cropName(k)+'の'+w.qty)}${uniq([...w.units,curUnit(k)].filter(Boolean)).map(x=>btn('unit',k+'>'+x,x,curUnit(k)===x)).join('')}</div>`).join(''),hint('qty'));
+  if(w.mat)h+=sec('mat','資材',matHtml(),hint('mat'));
+  if(w.ex)h+=sec('ex',w.ex.map(x=>x.l).join('・'),w.ex.map(x=>x.n?`<div class="line">${inp('ex.'+x.k,R.ex[x.k],x.u,x.l)}</div>`:`<input class="in" aria-label="${x.l}" data-b="ex.${x.k}" value="${esc(R.ex[x.k])}">`).join(''),w.ex[0].r?'':'なくても保存できます');
+  if(w.mac)h+=sec('mac','機械',`<div class="row">${act(MACS,R.macs).map(m=>btn('mac',m.id,m.name,R.macs.includes(m.id))).join('')}${w.mac==='opt'?btn('nomac','','なし',R.nomac):''}</div>`,hint('mac'))}
+ h+=sec('memo','メモ',`<textarea class="in" rows="2" aria-label="メモ" data-b="memo">${esc(R.memo)}</textarea>`,'なくても保存できます');
+ if(orig)h+=`<p><button class="b" data-a="del">この記録をごみ箱に入れる</button></p>`;
+ return h+bar()}
+const bar=()=>`<div class="bar"><div><button class="b" data-a="draft">下書き</button><button class="big" data-a="save">保存</button></div></div>`;
+function usage(){document.querySelectorAll('[data-use]').forEach(e=>{const m=R.mats[e.dataset.use];
+ e.textContent=pos(m.dil)&&pos(R.vol)?(V.page==='plan'?'使う':'使った')+'農薬：約'+Math.round(num(R.vol)*1000/num(m.dil)*10)/10+((by(MATS,m.id)||{}).u||'mL')+'（自動計算）':''})}
+function draw(){const y=scrollY;document.getElementById('app').innerHTML={home,cal,trash,form,plan,reg,reglist,regedit}[V.page]();drawRem();if(R)usage();if(R||E)scrollTo(0,y)}
+
+const flip=(l,v)=>l.includes(v)?l.filter(x=>x!==v):[...l,v];
+const newSeed=()=>{const p=lastOf('tane',r=>r.mats.some(m=>isSeed(m)&&m.u));return{id:'ta1',v:'',amt:'',u:p?p.mats.find(m=>isSeed(m)&&m.u).u:''}};
+const plus=(d,n)=>{const x=new Date(d+'T00:00');x.setMonth(x.getMonth()+n);return iso(x)};
+const A={
+ rcat:c=>{V.cat=c;V.page='reglist';msg='';scrollTo(0,0)},redit:id=>{openEdit(V.cat,by(S.m[V.cat],id))},
+ radd:()=>{const d={id:uid()},c=V.cat;if(c==='plant')Object.assign(d,{s:today(),e:plus(today(),6)});if(c==='works')Object.assign(d,{mat:'',mac:'',ks:[]});openEdit(c,d,true)},
+ epick:x=>{const j=x.indexOf('>'),k=x.slice(0,j),v=x.slice(j+1),d=E.d;d[k]=k==='dil'?Number(v):v;
+  if(E.c==='plant'&&k==='f'&&!String(d.a??'').trim())d.a=by(FIELDS,v).a;
+  if(E.c==='mats'&&(k==='dil'||k==='k')&&isPesti(d)&&d.dil&&!['mL','g'].includes(d.u))d.u=''},
+ emulti:x=>{const[k,v]=x.split('>');E.d[k]=flip(E.d[k]||[],v)},
+ padd:()=>{const p=E.d.prices=E.d.prices||[];p.push({from:today(),yen:'',per:p.length?p[p.length-1].per:''})},pdrop:i=>{E.d.prices.splice(+i,1)},
+ eoff:()=>{const l=S.m[E.c],d=by(l,E.d.id);d.off=!d.off;d.at=Date.now();persist();msg=title(E.c,d)+(d.off?'を「使わない」にしました。':'をまた使えるようにしました。');E=null;V.page='reglist';scrollTo(0,0)},
+ eback:()=>{const go=()=>{E=null;V.page='reglist';draw()};if(JSON.stringify(E.d)!==E.was)ask('登録せずに戻りますか？入れた内容は残りません。','登録しない',go);else go();return 1},
+ esave:()=>{saveE();return 1},wup:id=>{const l=S.m.works,i=l.findIndex(x=>x.id===id);let j=i-1;while(j>=0&&l[j].off)j--;if(j>=0){[l[i],l[j]]=[l[j],l[i]];l.forEach((x,n)=>{if(x.ord!==n){x.ord=n;x.at=Date.now()}});persist()}},
+ exp:()=>{doExport()},imp:()=>{document.getElementById('impf').click();return 1},
+ var:x=>{const j=x.indexOf('>'),m=R.mats[+x.slice(0,j)];m.v=x.slice(j+1);if(m.v!=='oth')m.name='';R.auto=false},
+ su:x=>{const[i,u]=x.split('>');R.mats[+i].u=u;R.auto=false},
+ seedadd:()=>{const i=R.mats.map(isSeed).lastIndexOf(true);R.mats.splice(i+1,0,{...newSeed(),u:R.mats[i].u});R.auto=false},
+ seeddel:i=>{R.mats.splice(+i,1);R.auto=false},
+ seen:v=>{S.seen[remKey(by(S.plans,v))]=1;persist();drawRem();return 1},
+ newplan:()=>{openPlan({date:V.day<today()?today():V.day})},pedit:v=>{openPlan(by(S.plans,v),true)},
+ pwho:v=>{R.pwho=flip(R.pwho,v)},rem:v=>{R.rem=v},nost:()=>{R.st=''},
+ later:v=>{const[id,n]=v.split('|'),p=by(S.plans,id);p.date=shifted(p,+n);p.at=Date.now();persist();V.day=p.date;V.ym=p.date.slice(0,7);msg='予定を'+jd(p.date)+'にずらしました。'},
+ psave:()=>{errs=checkP();if(Object.keys(errs).length){draw();document.querySelector('.sec.bad').scrollIntoView({block:'center'});return 1}
+  const p={id:R.id,date:R.date,work:R.work,fields:R.fields,crops:R.crops,who:R.pwho,st:R.st,mats:R.mats,macs:R.macs,vol:R.mats.some(m=>needDil(R,m))?R.vol:'',target:R.target,rem:R.rem,memo:R.memo,del:false,at:Date.now()},i=S.plans.findIndex(x=>x.id===p.id);
+  if(i>=0)S.plans[i]=p;else S.plans.push(p);persist();msg=saveFailed?'この開き方では、閉じると予定が消えます。':'予定を保存しました。';V.day=p.date;V.ym=p.date.slice(0,7);R=null;V.page=V.back;scrollTo(0,0);draw();return 1},
+ pdel:()=>{ask('この予定をごみ箱に入れますか？あとで元に戻せます。','ごみ箱に入れる',()=>{Object.assign(by(S.plans,R.id),{del:true,at:Date.now()});persist();R=null;V.page=V.back;msg='予定をごみ箱に入れました。';draw()});return 1},
+ prestore:v=>{Object.assign(by(S.plans,v),{del:false,at:Date.now()});persist()},
+ pdone:v=>{const p=by(S.plans,v);openForm(blank({who:S.who,date:p.date,fields:[...p.fields],crops:[...p.crops],st:p.st,plan:p.id}));pickWork(p.work)},
+ page:v=>{V.page=v;msg='';scrollTo(0,0)},new:()=>{openForm(blank({who:S.who}))},newday:()=>{openForm(blank({who:S.who,date:V.day}))},
+ copy:v=>{const r=structuredClone(by(S.recs,v));openForm({...r,id:uid(),date:today(),hist:[],memo:'',plan:'',qu:{...r.qu},unit:''});syncCrops()},
+ edit:v=>{openForm(structuredClone(by(S.recs,v)),true)},
+ cancel:()=>{const go=()=>{R=null;V.page=V.back;draw()};if(R.work)ask('保存せずに戻りますか？入れた内容は残りません。','保存しない',go);else go()},
+ date:v=>{R.date=v;syncCrops()},work:v=>{if(v!==R.work)pickWork(v)},
+ field:v=>{R.fields=flip(R.fields,v);syncCrops()},crop:v=>{R.crops=flip(R.crops,v);syncCrops()},
+ all:f=>{const a=activeCrops(f),on=a.every(k=>R.crops.includes(k));R.crops=R.crops.filter(k=>!a.includes(k));if(!on)R.crops.push(...a);syncCrops()},
+ clock:v=>{openClock(v);return 1},brk:v=>{R.brk=Number(v);R.brkSet=true;calcH()},unit:v=>{const[k,u]=v.split('>');R.qu[k]=u},
+ mat:v=>{R.auto=false;const was=isPest();R.nomat=false;R.mats=R.mats.some(m=>m.id===v)?R.mats.filter(m=>m.id!==v):[...R.mats,isSeed({id:v})?newSeed():{id:v,amt:'',dil:''}];
+  if(!was&&isPest())R.fields.forEach(f=>{const a=activeCrops(f);if(a.length>1&&a.every(k=>R.crops.includes(k)))R.crops=R.crops.filter(k=>!a.includes(k))})},
+ nomat:()=>{R.auto=false;R.nomat=!R.nomat;if(R.nomat)R.mats=[]},mac:v=>{R.auto=false;R.nomac=false;R.macs=flip(R.macs,v)},nomac:()=>{R.auto=false;R.nomac=!R.nomac;if(R.nomac)R.macs=[]},
+ save:()=>{save();return 1},draft:()=>{if(!/^\d{4}-\d\d-\d\d$/.test(R.date)||R.date>today()){errs={date:'今日までの日付を入れてください'};return}store('draft');return 1},
+ del:()=>{ask('この記録をごみ箱に入れますか？あとで元に戻せます。','ごみ箱に入れる',()=>{Object.assign(by(S.recs,R.id),{del:true,at:Date.now()});persist();R=null;V.page=V.back;msg='ごみ箱に入れました。';draw()});return 1},
+ restore:v=>{Object.assign(by(S.recs,v),{del:false,at:Date.now()});persist()},day:v=>{V.day=v;msg=''},
+ mon:v=>{const[y,m]=V.ym.split('-').map(Number);V.ym=iso(new Date(y,m-1+Number(v),1)).slice(0,7);msg=''},
+ off:v=>{setOff(S.who,v,!(S.off[S.who]||[]).includes(v));persist()},sync:()=>{sync()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(A[a](b.dataset.v)===1)return;if(E&&Object.keys(errs).length)errs=checkE();if(R&&Object.keys(errs).length&&a!=='draft')errs=V.page==='plan'?checkP():check();draw();
+ const nx={work:'field'}[a]; // 選んだら次の欄まで画面を送る
+ const el=R&&!orig&&nx&&document.getElementById('s-'+nx);if(el)scrollTo(0,el.offsetTop-10)});
+document.addEventListener('input',e=>{const ek=e.target.dataset.e;if(ek&&E){const k=ek.split('.');let o=E.d;while(k.length>1)o=o[k.shift()];o[k[0]]=e.target.value;return}const p=e.target.dataset.b;if(!p||!R)return;const k=p.split('.');let o=R;while(k.length>1)o=o[k.shift()];o[k[0]]=e.target.value;if(/^(mats|vol)/.test(p))R.auto=false;usage()});
+document.addEventListener('change',e=>{if(e.target.id==='impf'&&e.target.files[0]){doImport(e.target.files[0]);return}const c=e.target.dataset.c;if(c==='who'){S.who=e.target.value;V.page='home';msg='';persist();draw()}if(c==='date'){R.date=e.target.value;syncCrops();draw()}});
+draw();setTimeout(()=>{join();sync()},400);
+// 圏外でも開けるように、画面をスマホの中へ入れておく（インターネット上に置いたときだけ働く）
+if(location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+</script>
+</body>
+</html>
