@@ -39,7 +39,20 @@ h1{font-size:20px;margin:0}h2{font-size:17px;margin:0 0 8px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line)}
 .bar>div{max-width:480px;margin:0 auto;padding:10px 14px;display:flex;gap:10px}
 .bar .big{min-height:56px}
-.tab{flex:1;min-height:52px;border:0;background:none;border-radius:10px}
+.bar>div:has(.tab){gap:2px;padding:10px 6px}
+.bars{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 4px}.bars.on{background:var(--gl)}
+.bars .t{display:flex;justify-content:space-between;gap:10px}.bars .t span{overflow-wrap:anywhere}.bars .t b{white-space:nowrap}
+.trk{display:flex;gap:2px;height:16px;margin-top:4px}.trk i{min-width:1px}.trk i:last-child{border-radius:0 4px 4px 0}
+.s1{background:#257de0}.s2{background:#f47230}.s3{background:#00b894}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--sub);margin-bottom:6px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cols{position:relative;height:190px;margin:22px 0 0 46px}.cols .gl{position:absolute;left:0;right:0;border-top:1px solid #e7e7e7}.cols .gl span{position:absolute;right:100%;margin-right:6px;transform:translateY(-50%);font-size:12px;color:var(--sub);white-space:nowrap}
+.cols .cw{position:absolute;inset:0;display:flex}.cw button{flex:1;min-width:0;border:0;background:none;padding:0;position:relative;height:190px;border-radius:6px 6px 0 0}.cw button.on{background:var(--gl)}
+.cw .st{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:min(24px,70%);display:flex;flex-direction:column-reverse;gap:2px}.cw .st i:last-child{border-radius:4px 4px 0 0}
+.cw small{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:12px;color:var(--sub);white-space:nowrap}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl td,.tbl th{border-bottom:1px solid #e7e7e7;padding:5px 4px;text-align:right;font-weight:400;font-variant-numeric:tabular-nums}.tbl th:first-child,.tbl td:first-child{text-align:left}.tbl .tot *{font-weight:700}
+.wide{overflow-x:auto}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--g);font-weight:700}summary::before{content:'＋';margin-right:6px}details[open]>summary::before{content:'－'}
+.hero{font-size:34px;font-weight:700;line-height:1.25}.flt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.flt label{font-size:14px;color:var(--sub)}.flt .in{margin-top:2px}
+.tab{flex:1 1 auto;white-space:nowrap;padding:4px;font-size:16px;min-height:52px;border:0;background:none;border-radius:10px}
 .tab.on{background:var(--gl);color:var(--g);font-weight:700}
 .rec{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
 .tag{display:inline-block;font-size:13px;border-radius:6px;padding:1px 7px;background:var(--yel);margin-left:6px}
@@ -113,9 +126,10 @@ try{const q=indexedDB.open(KEY,1);q.onupgradeneeded=()=>q.result.createObjectSto
  g.onsuccess=()=>{db=d;let x=null;try{x=g.result&&norm(JSON.parse(g.result))}catch(e){}
   if(x&&(x.rev||0)>rev){S=x;bind();rev=x.rev;broken=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!R&&!E)draw()}else if(rev)dbPut()}}}catch(e){}
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){S=load();bind();rev=Math.max(rev,S.rev||0);if(!R&&!E)draw()}});
-let V={page:'home',ym:today().slice(0,7),day:today()},R=null,E=null,orig=null,errs={},t0=0,msg='';
+let V={page:'home',ym:today().slice(0,7),day:today(),av:'cost',ap:'y',ag:'crop',as:'sep'},R=null,E=null,orig=null,errs={},t0=0,msg='';
 
 const me=()=>by(WORKERS,S.who)||{name:'',boss:false};
+const seeYen=()=>!!me().boss||(S.sync?!!S.sync.full:!!me().money); // 金額と集計を見られる人
 const live=()=>S.recs.filter(r=>!r.del);
 const mine=()=>live().filter(r=>me().boss||r.who===S.who);
 const W=()=>R&&by(WORKS,R.work)||{};
@@ -288,7 +302,7 @@ const cropName=k=>{const[f,c]=k.split('|');return c?by(FIELDS,f).name+' '+cropNm
 function recHtml(r){const w=by(WORKS,r.work);
  const place=r.fields.includes('共通')?['共通',...r.crops.map(cropName)].join('、'):r.crops.map(cropName).join('、')||r.fields.map(f=>by(FIELDS,f).name).join('、');
  return`<button class="rec" data-a="edit" data-v="${r.id}"><b>${w?w.name:'作業が未入力'}</b>${r.status==='draft'?'<span class="tag">下書き</span>':''}<br>${esc(place||'圃場が未入力')}${w&&w.qty&&filled(r,'qty')?'<br>'+w.qty+'：'+Object.entries(r.qty).filter(x=>pos(x[1])).map(([k,v])=>(r.crops.length>1?esc(cropNm(k.split('|')[1]))+' ':'')+num(v)+esc(unitOf(r,k))).join('、'):''}<br><span class="sub">${jd(r.date)}　${by(WORKERS,r.who).name}　${r.st&&r.en?r.st+"～"+r.en+"（"+fmtH(r.h)+"）":r.h?fmtH(r.h):"時間が未入力"}${r.hist&&r.hist.length?'　訂正'+r.hist.length+'回':''}</span></button>`}
-const tabs=()=>`<nav class="bar"><div>${[['home','記録'],['cal','カレンダー'],['trash','ごみ箱'],...(me().boss?[['reg','登録']]:[])].map(([p,l])=>`<button class="tab ${V.page===p?'on':''}" data-a="page" data-v="${p}">${l}</button>`).join('')}</div></nav>`;
+const tabs=()=>`<nav class="bar"><div>${[['home','記録'],['cal','カレンダー'],...(seeYen()?[['sum','集計']]:[]),['trash','ごみ箱'],...(me().boss?[['reg','登録']]:[])].map(([p,l])=>`<button class="tab ${V.page===p?'on':''}" data-a="page" data-v="${p}">${l}</button>`).join('')}</div></nav>`;
 function dayState(who,d){const r=live().filter(x=>x.who===who&&x.date===d);
  if(r.some(x=>x.status==='draft'))return'draft';if(r.length)return'ok';if((S.off[who]||[]).includes(d))return'off';
  return d>=S.start&&d<today()?'none':''}
@@ -321,6 +335,70 @@ function cal(){
  <p class="sub">色は${me().name}さんの記録です。「なし」は入れ忘れか休みの日です。</p>
  <h2>${jd(V.day)}</h2>${me().boss&&V.day>=S.start?`<p class="sub">${act(WORKERS).map(w=>w.name+'：'+({ok:'済',draft:'下書き',none:'なし',off:'休み'}[dayState(w.id,V.day)]||'まだ')).join('　')}</p>`:''}
  ${plans().filter(p=>p.date===V.day).map(planHtml).join('')}${l.map(recHtml).join('')}<div class="row">${V.day<=today()?'<button class="b on" data-a="newday">＋ この日の記録を入れる</button>':''}${me().boss&&V.day>=today()?`<button class="b ${V.day>today()?'on':''}" data-a="newplan">＋ 予定を入れる</button>`:''}${own?'':btn('off',V.day,off?'休みを取り消す':'この日は休み',off)}</div>${tabs()}`}
+// ===== 集計（経費とグラフ） =====
+const priceAt=(l,d)=>{const s=l||[];return s.filter(p=>p.from<=d).pop()||s[0]}; // 始まる日より前の記録には、最初の値段を使う
+const plantOn=(f,c,d)=>{const l=PLANT.filter(p=>p.f===f&&p.c===c&&p.s<=d&&d<=p.e),a=l.filter(p=>!p.off);return a.length?a:l};
+function matYen(r,m){ // 使った資材の金額。値段がわからないときは NaN
+ const o=by(MATS,m.id);if(!o)return[NaN,m.name||'その他の資材'];
+ if(o.seed){const v=by(VARS,m.v),p=v&&priceAt(v.prices,r.date),n='種「'+seedName(m)+'」';
+  return[!p?NaN:m.u==='袋'?p.yen*num(m.amt):m.u===v.u&&p.per?p.yen/p.per*num(m.amt):NaN,p?n+'（'+m.u+'で記録）':n]}
+ const p=priceAt(o.prices,r.date);return[p&&p.per?p.yen/p.per*(needDil(r,m)?num(r.vol)*1000/num(m.dil):num(m.amt)):NaN,o.name]}
+function targets(r){ // その記録を、どの作付けにどの割合（面積割）で入れるか
+ let t=r.crops.flatMap(k=>{const[f,c]=k.split('|'),l=plantOn(f,c,r.date);return l.length?l.map(p=>({f,c,p:p.id,w:p.a})):[{f,c,p:'none',w:(by(FIELDS,f)||{}).a||1}]});
+ if(!t.length&&V.as==='area')t=PLANT.filter(p=>!p.off&&p.s<=r.date&&r.date<=p.e).map(p=>({f:p.f,c:p.c,p:p.id,w:p.a}));
+ if(!t.length)t=[{f:'共通',c:'共通',p:'共通',w:1}];
+ const s=t.reduce((a,x)=>a+x.w,0);return t.map(x=>({...x,w:x.w/s}))}
+function range(){const t=today(),y=+t.slice(0,4),d=new Date(),m=n=>iso(new Date(d.getFullYear(),d.getMonth()+n,1)).slice(0,7);
+ return{m:[m(0)+'-01',m(0)+'-31'],pm:[m(-1)+'-01',m(-1)+'-31'],y:[y+'-01-01',y+'-12-31'],py:[y-1+'-01-01',y-1+'-12-31'],all:['0','9'],free:[V.af||'0',V.at||'9']}[V.ap]}
+function entries(){const[a,b]=range(),out=[],miss=new Set();
+ done().filter(r=>!r.stub&&r.date>=a&&r.date<=b).forEach(r=>{
+  const es=targets(r).map(x=>({...x,date:r.date,work:r.work,who:r.who,h:r.h*x.w,y:[0,0,0],q:[]})),who=by(WORKERS,r.who)||{name:''};
+  const add=(i,yen,name,l=es)=>{if(!isFinite(yen)){miss.add(name);return}const s=l.reduce((n,e)=>n+e.w,0);l.forEach(e=>{e.y[i]+=yen*e.w/s})};
+  if(r.h>0)add(0,(priceAt(who.prices,r.date)||{}).yen*r.h,who.name+'さんの時給');
+  r.mats.forEach(m=>{const[y,n]=matYen(r,m),c=isSeed(m)&&(by(VARS,m.v)||{}).crop,l=es.filter(e=>e.c===c);add(1,y,n,l.length?l:es)});
+  r.macs.forEach(x=>{const o=by(MACS,x)||{name:'機械'};add(2,(priceAt(o.prices,r.date)||{}).yen*r.h,o.name)});
+  const w=by(WORKS,r.work)||{};Object.entries(r.qty).filter(x=>pos(x[1])).forEach(([k,v])=>{const l=es.filter(e=>e.f+'|'+e.c===k),s=l.reduce((n,e)=>n+e.w,0);l.forEach(e=>e.q.push({t:w.qty,u:unitOf(r,k),n:num(v)*e.w/s}))});
+  out.push(...es)});
+ return{es:out,miss:[...miss]}}
+const GRP={crop:['品目',e=>e.c,k=>k==='共通'?k:cropNm(k)],field:['圃場',e=>e.f,k=>k==='共通'?k:(by(FIELDS,k)||{}).name||''],
+ plant:['作付け',e=>e.p,k=>{const p=by(PLANT,k);return p?(by(FIELDS,p.f)||{}).name+' '+cropNm(p.c)+'（'+p.s.slice(0,4)+'/'+md(p.s)+'～'+md(p.e)+'）':k==='共通'?k:'作付けの期間の外'}],
+ work:['作業',e=>e.work,k=>(by(WORKS,k)||{}).name||''],who:['作業者',e=>e.who,k=>(by(WORKERS,k)||{}).name||'']};
+const COST=['人件費','資材費','機械費'];
+const tot=(l,f)=>l.reduce((s,e)=>s+f(e),0),yenOf=e=>e.y[0]+e.y[1]+e.y[2];
+const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円',qn=n=>(Math.round(n*10)/10).toLocaleString('ja-JP');
+const qtys=l=>{const o={};l.forEach(e=>e.q.forEach(q=>{const k=q.t+'|'+q.u;o[k]=(o[k]||0)+q.n}));return o};
+function detail(l){ // 1つの棒のくわしい中身
+ const y=tot(l,yenOf),q=Object.entries(qtys(l)),g=V.ag,ps=uniq(l.map(e=>e.p)).map(p=>by(PLANT,p)).filter(Boolean);
+ const area=g==='field'?(by(FIELDS,l[0].f)||{}).a:['crop','plant'].includes(g)?tot(ps,p=>p.a):0,one=['crop','field','plant'].includes(g)&&uniq(l.map(e=>e.c).filter(c=>c!=='none')).length===1;
+ const tr=(a,b,c)=>`<tr${c?' class="tot"':''}><td>${esc(a)}</td><td>${esc(b)}</td></tr>`;
+ return`<table class="tbl">${COST.map((n,i)=>tr(n,yen(tot(l,e=>e.y[i])))).join('')}${tr('経費の合計',yen(y),1)}${area?tr('10aあたりの経費',yen(y/area*10)):''}${tr('作業時間',fmtH(tot(l,e=>e.h)))}
+ ${q.map(([k,n])=>{const[t,u]=k.split('|'),solo=q.filter(x=>x[0].startsWith(t+'|')).length===1;return tr(t,qn(n)+u)+(one&&y>0?tr('1'+u+'あたりの経費',solo?yen(y/n):'単位が2つあり計算できません'):'')}).join('')}</table>`}
+function barChart(es,f,fmt){const[,key,name]=GRP[V.ag],m={};es.forEach(e=>{const k=key(e);(m[k]=m[k]||[]).push(e)});
+ const l=Object.entries(m).map(([k,x])=>({k,x,v:f(x)})).map(o=>({...o,s:o.v.reduce((a,b)=>a+b,0)})).filter(o=>o.s>0).sort((a,b)=>b.s-a.s),max=l.length?l[0].s:1;
+ return l.map(o=>`<button class="bars ${V.ao===o.k?'on':''}" data-a="ao" data-v="${esc(o.k)}" aria-expanded="${V.ao===o.k}"><span class="t"><span>${esc(name(o.k))}</span><b>${fmt(o.s)}</b></span><span class="trk" style="width:${o.s/max*100}%">${o.v.map((v,i)=>v>0?`<i class="s${i+1}" style="flex:${v/o.s}"></i>`:'').join('')}</span></button>${V.ao===o.k?detail(o.x):''}`).join('')}
+const nice=m=>{const p=10**Math.floor(Math.log10(m));return[1,2,4,5,10].find(x=>x*p>=m-1e-9)*p};
+function months(es){const l=uniq(es.map(e=>e.date.slice(0,7))).sort();if(!l.length)return[];const o=[];let[y,m]=l[0].split('-').map(Number);for(;;){const k=y+'-'+p2(m);o.push(k);if(k>=l[l.length-1]||o.length>600)break;if(++m>12){m=1;y++}}return o}
+function monthChart(es,f,fmt,tick,id,names){const all=months(es),ms=all.slice(-12),v=ms.map(m=>f(es.filter(e=>e.date.startsWith(m)))),s=v.map(x=>x.reduce((a,b)=>a+b,0)),mx=Math.max(...s);if(!(mx>0))return'';
+ const top=nice(mx),H=164,i=ms.indexOf((V.am||'').startsWith(id+':')?V.am.slice(id.length+1):''),lab=m=>m.slice(0,4)+'年'+ +m.slice(5)+'月';
+ return`<h2 style="margin-top:14px">月ごと${all.length>12?' <span class="sub">新しい12か月分</span>':''}</h2><div class="sub" role="status">${i<0?'棒を押すと、その月の数字が出ます。':`<b>${lab(ms[i])}：${fmt(s[i])}</b>${names?'<br>'+names.map((n,j)=>n+' '+fmt(v[i][j])).join('　'):''}`}</div>
+ <div class="cols">${[0,.5,1].map(t=>`<div class="gl" style="bottom:${26+H*t}px"><span>${tick(top*t)}</span></div>`).join('')}<div class="cw">${ms.map((m,j)=>`<button class="${i===j?'on':''}" data-a="am" data-v="${id}:${m}" aria-label="${lab(m)} ${fmt(s[j])}"><span class="st">${v[j].map((n,k)=>n>0?`<i class="s${k+1}" style="height:${n/top*H}px"></i>`:'').join('')}</span><small>${j===0||m.endsWith('-01')?m.slice(2,4)+'/':''}${+m.slice(5)}${ms.length<7?'月':''}</small></button>`).join('')}</div></div>
+ <details><summary>月ごとの数字を表で見る</summary><div class="wide"><table class="tbl"><tr><th>月</th>${names?names.map(n=>`<th>${n}</th>`).join(''):''}<th>合計</th></tr>${ms.map((m,j)=>`<tr><td>${m.slice(0,4)}/${+m.slice(5)}</td>${names?v[j].map(n=>`<td>${fmt(n)}</td>`).join(''):''}<td>${fmt(s[j])}</td></tr>`).join('')}</table></div></details>`}
+const pickBox=(k,l,o)=>`<label>${l}<select class="in" data-g="${k}">${o.map(([v,t])=>`<option value="${v}" ${V[k]===v?'selected':''}>${t}</option>`).join('')}</select></label>`;
+function sum(){if(!seeYen()){V.page='home';return home()}
+ if(V.av==='qty'&&['work','who'].includes(V.ag))V.ag='crop';
+ const{es,miss}=entries(),q=Object.entries(qtys(es)),yt=n=>n>=10000?qn(n/10000)+'万':Math.round(n).toLocaleString('ja-JP'),box=h=>`<section class="sec">${h}</section>`,G=GRP[V.ag][0];
+ let h=`<header><h1>集計</h1></header><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[['cost','経費'],['h','作業時間'],['qty','収穫・出荷']].map(([v,l])=>btn('av',v,l,V.av===v)).join('')}</div>
+ <div class="flt">${pickBox('ap','期間',[['m','今月'],['pm','先月'],['y','今年'],['py','去年'],['all','全部'],['free','日付で選ぶ']])}${pickBox('ag','分け方',Object.entries(GRP).filter(([k])=>V.av!=='qty'||!['work','who'].includes(k)).map(([k,x])=>[k,x[0]+'ごと']))}
+ ${V.ap==='free'?`<label>始まり<input type="date" class="in" data-g="af" value="${V.af||''}"></label><label>終わり<input type="date" class="in" data-g="at" value="${V.at||''}"></label>`:''}</div>
+ ${V.av==='qty'?'':`<div class="flt" style="grid-template-columns:1fr">${pickBox('as','共通の作業（圃場を決めずに入れたもの）',[['sep','「共通」として別に出す'],['area','作付けの面積で分ける']])}</div>`}`;
+ if(V.av==='cost'){if(miss.length)h+=`<div class="alert"><b>値段がわからず、経費に入っていないもの</b><br>${few(miss)}<br><span class="sub">${me().boss?'「登録」で値段や時給を入れると、前の記録の分も計算に入ります。':'代表の人が「登録」で値段や時給を入れると、計算に入ります。'}</span></div>`;
+  const y=tot(es,yenOf),f=l=>[0,1,2].map(i=>tot(l,e=>e.y[i])),leg=`<div class="leg">${COST.map((n,i)=>`<span><i class="s${i+1}"></i>${n}</span>`).join('')}</div>`;
+  h+=y>0?box(`<h2>経費の合計</h2><div class="hero">${yen(y)}</div><table class="tbl">${COST.map((n,i)=>`<tr><td>${n}</td><td>${yen(f(es)[i])}</td></tr>`).join('')}</table>`)+box(`<h2>${G}ごと</h2>${leg}${barChart(es,f,yen)}<div class="sub">棒を押すと、くわしい中身が出ます。</div>`)+box(leg+monthChart(es,f,yen,yt,'c',COST)):box('<p class="sub">この期間に、経費を計算できる記録はありません。</p>')}
+ else if(V.av==='h'){const t=tot(es,e=>e.h),f=l=>[tot(l,e=>e.h)];
+  h+=t>0?box(`<h2>作業時間の合計</h2><div class="hero">${fmtH(t)}</div>`)+box(`<h2>${G}ごと</h2>${barChart(es,f,fmtH)}<div class="sub">棒を押すと、くわしい中身が出ます。</div>`)+box(monthChart(es,f,fmtH,n=>qn(n)+'時間','h')):box('<p class="sub">この期間に記録はありません。</p>')}
+ else h+=q.length?q.sort((a,b)=>b[0].startsWith('収穫')-a[0].startsWith('収穫')||a[0].localeCompare(b[0])).map(([k,n],i)=>{const[t,u]=k.split('|'),f=l=>[tot(l,e=>tot(e.q.filter(x=>x.t===t&&x.u===u),x=>x.n))],fm=x=>qn(x)+u;return box(`<h2>${t}（${esc(u)}）</h2><div class="hero">${esc(fm(n))}</div>${barChart(es,f,x=>esc(fm(x)))}${monthChart(es,f,x=>esc(fm(x)),qn,'q'+i)}`)}).join(''):box('<p class="sub">この期間に、収穫量・出荷量の記録はありません。</p>');
+ return h+`<details class="sec"><summary>計算のしかた</summary><div class="sub">人件費＝作業時間×時給<br>資材費＝使った量×値段（薄める農薬は、まいた量と倍率から計算）<br>機械費＝作業時間×1時間あたりの金額<br><br>1つの記録で複数の圃場や品目を選んだときは、作付けの面積の割合で分けます。種は、その品種の品目にだけ入れます。<br>値段が始まる日より前の記録には、最初の値段を使います。<br>「1コンテナあたり」などは、選んだ期間の経費を、同じ期間の収穫量・出荷量で割ったものです。作付けの途中では正しく出ないので、「作付けごと」と「全部」で見るのがおすすめです。<br>下書きとごみ箱の記録は入れません。</div></details>${tabs()}`}
+
 // ===== ドライブへの送信 =====
 // 直した時刻（at）が、ドライブに届いた時刻（ack）とちがうものを「未送信」とする
 let syncT=0,syncing=false,syncErr='';const refused={};
@@ -355,7 +433,9 @@ async function sync(){
     Object.assign(S,{recs:[],plans:[],off:{},offm:{},ack:{},seen:{}});Object.keys(S.m).forEach(k=>{S.m[k]=[]})}
    S.who=res.who;S.sync.joined=true}
   res.items.forEach(applyItem);res.saved.forEach(([k,at])=>{S.ack[k]=at});res.bad.forEach(([k])=>{const i=out.find(x=>keyOf(x)===k);if(i)refused[k]=i.at});
-  S.m.works.sort((a,b)=>a.ord-b.ord);S.start=res.start&&res.start<S.start?res.start:S.start;S.sync.seq=res.seq;S.sync.last=Date.now();bind();persist(true);
+  S.m.works.sort((a,b)=>a.ord-b.ord);S.start=res.start&&res.start<S.start?res.start:S.start;S.sync.seq=res.seq;S.sync.last=Date.now();
+  const turn=!first&&!!S.sync.full!==!!res.full;S.sync.full=!!res.full;if(turn)S.sync.seq=0; // 金額を見られるかが変わったら、全部を受け取り直す
+  bind();persist(true);if(turn)continue;
   if(!first&&!unsent().some(i=>refused[keyOf(i)]!==i.at))break}
  }catch(e){syncErr={key:'このリンクは使えなくなっています。代表の人に、新しいリンクをもらってください。',boss:'先に、代表の人の機器をドライブにつないでください。',left:'前に使っていた人の未送信の記録があります。前の人のリンクで開き、送ってからつないでください。',server:'ドライブ側で受け取れませんでした。少し後で、もう一度送ります。'}[e.message]||'まだ送れません。電波のある所で開くと、自動で送ります。'}
  finally{syncing=false;if(!R&&!E)draw();else paintSync()}}
@@ -385,7 +465,7 @@ const CATS={
  plant:{t:'作付け',need:['fields','crops'],f:[{k:'f',l:'圃場',t:'pick',opt:nm(()=>FIELDS),req:1},{k:'c',l:'品目',t:'pick',opt:nm(()=>CROPS),req:1},{k:'a',l:'この品目の面積',t:'num',u:'a',req:1},{k:'s',l:'始まりの日',t:'date',req:1,s:'土づくりなど、最初の作業の日'},{k:'e',l:'終わりの日',t:'date',req:1,s:'片付けまで。後から変えられます'}],sub:d=>d.a+'a　'+md(d.s)+'～'+d.e.slice(0,4)+'/'+md(d.e)},
  mats:{t:'資材',f:[{k:'name',l:'資材の名前',req:1},{k:'k',l:'種類',t:'pick',opt:()=>KINDS.map(x=>[x,kindNm(x)]),req:1,lock:1},{k:'dil',l:'使い方',t:'pick',opt:()=>[[1,'水で薄める'],[0,'そのまま使う']],req:1,lock:1,show:isPesti},{k:'u',l:'単位',t:'pick',opt:d=>(isPesti(d)&&d.dil?['mL','g']:['kg','g','L','mL','袋','本','枚','m','箱','個']).map(u=>[u,u]),req:1,lock:1},{k:'prices',l:'値段',t:'price',per:'これで',s:'わからなければ空のままで保存できます'}],sub:d=>kindNm(d.k)+(d.prices&&d.prices.length?'':'　値段が未入力')},
  macs:{t:'機械',f:[{k:'name',l:'機械の名前',req:1},{k:'prices',l:'1時間あたりの金額',t:'price',s:'わからなければ空のままで保存できます'}],sub:d=>d.prices&&d.prices.length?'':'金額が未入力'},
- workers:{t:'作業者',f:[{k:'name',l:'名前',req:1}],sub:d=>d.boss?'すべて見られる人':''},
+ workers:{t:'作業者',f:[{k:'name',l:'名前',req:1},{k:'prices',l:'時給',t:'price',s:'経費の計算に使います。空のままでも保存できます'},{k:'money',l:'金額と集計',t:'pick',opt:()=>[['1','見られる'],['','見られない']],show:d=>!d.boss,s:'「見られる」にすると、値段・時給・全員の記録が、その人の画面にも出ます'}],sub:d=>(d.boss?'すべて見られる人':d.money?'金額を見られる人':'')+(d.prices&&d.prices.length?'':'　時給が未入力')},
  works:{t:'作業内容',f:[{k:'name',l:'作業の名前',req:1},{k:'mat',l:'資材',t:'pick',opt:()=>AMT,show:d=>!['bojo','josou'].includes(d.id)},{k:'ks',l:'出す資材の種類',t:'multi',opt:()=>KINDS.map(x=>[x,kindNm(x)]),show:d=>d.mat&&!['bojo','josou'].includes(d.id)},{k:'mac',l:'機械',t:'pick',opt:()=>AMT}],sub:()=>''}};
 const items=c=>S.m[c].filter(x=>!x.seed);
 const title=(c,d)=>c==='plant'?by(FIELDS,d.f).name+' '+cropNm(d.c):d.name;
@@ -477,12 +557,13 @@ function form(){
 const bar=()=>`<div class="bar"><div><button class="b" data-a="draft">下書き</button><button class="big" data-a="save">保存</button></div></div>`;
 function usage(){document.querySelectorAll('[data-use]').forEach(e=>{const m=R.mats[e.dataset.use];
  e.textContent=pos(m.dil)&&pos(R.vol)?(V.page==='plan'?'使う':'使った')+'農薬：約'+Math.round(num(R.vol)*1000/num(m.dil)*10)/10+((by(MATS,m.id)||{}).u||'mL')+'（自動計算）':''})}
-function draw(){const y=scrollY;document.getElementById('app').innerHTML={home,cal,trash,form,plan,reg,reglist,regedit}[V.page]();drawRem();if(R)usage();if(R||E)scrollTo(0,y)}
+function draw(){const y=scrollY;document.getElementById('app').innerHTML={home,cal,sum,trash,form,plan,reg,reglist,regedit}[V.page]();drawRem();if(R)usage();if(R||E||V.page==='sum')scrollTo(0,y)}
 
 const flip=(l,v)=>l.includes(v)?l.filter(x=>x!==v):[...l,v];
 const newSeed=()=>{const p=lastOf('tane',r=>r.mats.some(m=>isSeed(m)&&m.u));return{id:'ta1',v:'',amt:'',u:p?p.mats.find(m=>isSeed(m)&&m.u).u:''}};
 const plus=(d,n)=>{const x=new Date(d+'T00:00');x.setMonth(x.getMonth()+n);return iso(x)};
 const A={
+ av:v=>{V.av=v;V.ao=V.am=''},ao:v=>{V.ao=V.ao===v?'':v},am:v=>{V.am=v},
  rcat:c=>{V.cat=c;V.page='reglist';msg='';scrollTo(0,0)},redit:id=>{openEdit(V.cat,by(S.m[V.cat],id))},
  radd:()=>{const d={id:uid()},c=V.cat;if(c==='plant')Object.assign(d,{s:today(),e:plus(today(),6)});if(c==='works')Object.assign(d,{mat:'',mac:'',ks:[]});openEdit(c,d,true)},
  epick:x=>{const j=x.indexOf('>'),k=x.slice(0,j),v=x.slice(j+1),d=E.d;d[k]=k==='dil'?Number(v):v;
@@ -529,7 +610,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  const nx={work:'field'}[a]; // 選んだら次の欄まで画面を送る
  const el=R&&!orig&&nx&&document.getElementById('s-'+nx);if(el)scrollTo(0,el.offsetTop-10)});
 document.addEventListener('input',e=>{const ek=e.target.dataset.e;if(ek&&E){const k=ek.split('.');let o=E.d;while(k.length>1)o=o[k.shift()];o[k[0]]=e.target.value;return}const p=e.target.dataset.b;if(!p||!R)return;const k=p.split('.');let o=R;while(k.length>1)o=o[k.shift()];o[k[0]]=e.target.value;if(/^(mats|vol)/.test(p))R.auto=false;usage()});
-document.addEventListener('change',e=>{if(e.target.id==='impf'&&e.target.files[0]){doImport(e.target.files[0]);return}const c=e.target.dataset.c;if(c==='who'){S.who=e.target.value;V.page='home';msg='';persist();draw()}if(c==='date'){R.date=e.target.value;syncCrops();draw()}});
+document.addEventListener('change',e=>{if(e.target.id==='impf'&&e.target.files[0]){doImport(e.target.files[0]);return}const g=e.target.dataset.g;if(g){V[g]=e.target.value;V.ao=V.am='';draw();return}const c=e.target.dataset.c;if(c==='who'){S.who=e.target.value;V.page='home';msg='';persist();draw()}if(c==='date'){R.date=e.target.value;syncCrops();draw()}});
 draw();setTimeout(()=>{join();sync()},400);
 // 圏外でも開けるように、画面をスマホの中へ入れておく（インターネット上に置いたときだけ働く）
 if(location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);
